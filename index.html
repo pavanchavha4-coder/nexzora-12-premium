@@ -83,6 +83,27 @@ function pageContent(v){
 function nav(v){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===v));if(v==="12 Houses"){$("houseGrid").scrollIntoView({behavior:"smooth",block:"start"});return}if(v==="Live Round"){$("timer").scrollIntoView({behavior:"smooth",block:"center"});return}if(v==="Home"){$("houseGrid").scrollIntoView({behavior:"smooth",block:"start"});return}$("modalArt").innerHTML="";$("modalTitle").textContent=v.toUpperCase();$("modalText").innerHTML=pageContent(v);$("modal").classList.add("feature-open","open");if(v==="My Wallet")renderWallet()};
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>nav(b.dataset.view));$("close").onclick=$("okay").onclick=()=>$("modal").classList.remove("open","feature-open");$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").classList.remove("open","feature-open")};document.addEventListener("keydown",e=>{if(e.key==="Escape")$("modal").classList.remove("open","feature-open")});
 $("leaders").innerHTML=[["🥇","RoyalAce","1,250"],["🥈","NexPlayer","980"],["🥉","ShadowX","870"],["4","DragonPro","760"],["5","PhoenixOne","640"]].map(x=>'<div class="leaderrow"><span class="rank">'+x[0]+'</span><span>'+x[1]+'</span><b>'+x[2]+'</b></div>').join("");
+let virtualCoins=2450,walletEarned=2450;
+let walletTransactions=[{label:"Welcome demo balance",amount:2450}];
+function renderWallet(){
+ const b=document.getElementById("walletBalance");if(!b)return;
+ b.textContent="✦ "+virtualCoins.toLocaleString("en-IN");
+ const e=document.getElementById("walletEarned");if(e)e.textContent=walletEarned.toLocaleString("en-IN");
+ const n=document.getElementById("walletCount");if(n)n.textContent=walletTransactions.length;
+ const h=document.getElementById("walletTransactions");
+ if(h)h.innerHTML=walletTransactions.slice(0,8).map(t=>'<div class="page-row"><span class="page-rank">＋</span><b>'+t.label+'</b><strong>+'+t.amount.toLocaleString("en-IN")+'</strong></div>').join("");
+ const top=document.getElementById("coins");if(top)top.textContent=virtualCoins.toLocaleString("en-IN");
+}
+document.addEventListener("click",e=>{
+ const btn=e.target.closest("[data-wallet-action]");if(!btn)return;
+ if(btn.dataset.walletAction==="claim"){
+  virtualCoins+=100;walletEarned+=100;walletTransactions.unshift({label:"Daily demo coin claim",amount:100});
+  renderWallet();toast("100 demo coins added");
+ }else if(btn.dataset.walletAction==="admin"){
+  virtualCoins+=500;walletEarned+=500;walletTransactions.unshift({label:"Demo admin credit (preview)",amount:500});
+  renderWallet();toast("500 preview coins credited");
+ }
+});
 function tick(){seconds--;if(seconds<0){seconds=120;round++;const w=Math.floor(Math.random()*12);history.unshift(w);$("winnerArt").innerHTML=artSVG(w);$("winnerName").textContent=houses[w][0].toUpperCase();$("winnerCode").textContent=houses[w][1]+" · Demo result";$("roundCode").textContent="NX-"+String(round).padStart(3,"0");renderHistory();toast("Demo round complete · "+houses[w][0])}const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");$("timer").textContent=time;$("progress").style.width=(seconds/120*100)+"%";$("status").textContent="Free-play demo · Round "+round}
 $("featured").innerHTML=artSVG(selected);$("winnerArt").innerHTML=artSVG(10);renderHouses();renderHistory();setInterval(tick,1000);
 </script></body></html>
