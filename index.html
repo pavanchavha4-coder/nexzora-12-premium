@@ -62,6 +62,27 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
  #winnerArt{width:112px;height:112px}
 }
 
+
+/* HOUSE CARD FITS THE IMAGE DIMENSIONS */
+#houseGrid .house{
+  min-height:0;height:auto;padding:5px 4px 7px;gap:3px;
+  align-self:start;justify-content:flex-start;
+}
+#houseGrid .house .art{
+  width:100%;height:auto;aspect-ratio:4 / 3;padding:2px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+#houseGrid .house .house-image{
+  display:block;width:100%;height:100%;max-width:100%;
+  object-fit:contain;object-position:center;
+}
+#houseGrid .house strong{margin:2px 0 0;line-height:1.15}
+#houseGrid .house small{line-height:1.1}
+@media(max-width:620px){
+  #houseGrid .house{padding:3px 2px 5px;gap:2px}
+  #houseGrid .house .art{height:auto;aspect-ratio:4 / 3;padding:1px}
+}
+
 </style></head><body>
 <div class="app"><header class="top"><div class="brand"><span class="mark">♛</span>NEXZORA <i>12</i></div><div class="coins">🪙 <b id="coins">2,450</b> NEX COINS</div></header>
 <div class="layout"><aside class="side"><button class="nav active" data-view="Home"><span>⌂</span>Home</button><button class="nav" data-view="12 Houses"><span>♛</span>12 Houses</button><button class="nav" data-view="Live Round"><span>ϟ</span>Live Round</button><button class="nav" data-view="Leaderboard"><span>🏆</span>Leaderboard</button><button class="nav" data-view="My Wallet"><span>▣</span>My Wallet</button><button class="nav" data-view="History"><span>◷</span>History</button><button class="nav" data-view="Admin Panel"><span>⚙</span>Admin Panel</button><button class="nav" data-view="Profile"><span>♙</span>Profile</button><div class="sidebox">👑<br><b>12 ROYAL HOUSES</b><small>Enter the arena</small></div></aside>
