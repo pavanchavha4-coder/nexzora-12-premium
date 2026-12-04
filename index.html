@@ -197,7 +197,7 @@ function showHouse(i){
  toast(houses[i][0]+" "+(selectedHouses.has(i)?"selected":"unselected"));
 }
 function renderHouses(){
- $("houseGrid").innerHTML=houses.map((h,i)=>{const on=selectedHouses.has(i);return '<button type="button" class="house '+(on?"selected":"")'" data-house="'+i+'" aria-pressed="'+on+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small>'+(on?'<span class="house-selected-label">✓ SELECTED</span>':"")+'</button>';}).join("");
+ $("houseGrid").innerHTML=houses.map((h,i)=>{const on=selectedHouses.has(i);return '<button type="button" class="house '+(on?"selected":"")+'" data-house="'+i+'" aria-pressed="'+on+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small>'+(on?'<span class="house-selected-label">✓ SELECTED</span>':"")+'</button>';}).join("");
  $("houseGrid").onclick=e=>{const card=e.target.closest("button[data-house]");if(card&&$("houseGrid").contains(card))showHouse(Number(card.dataset.house));};
 }
 function renderHistory(){$("history").innerHTML=history.slice(0,8).map(i=>'<div class="historyitem"><b>'+artSVG(i)+'</b><strong>'+houses[i][0].toUpperCase()+'</strong><small>'+houses[i][1]+'</small></div>').join("")}
