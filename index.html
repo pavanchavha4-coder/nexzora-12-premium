@@ -124,13 +124,13 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 #houseGrid .house{cursor:pointer;touch-action:manipulation}
 #houseGrid .house.selected{border-color:#ffe08a;box-shadow:0 0 0 2px #f5c65c44,0 0 25px #ed243d55,inset 0 0 18px #f5c65c12}
 @media(max-width:480px){.house-select-status{padding:10px}.house-select-status button{padding:9px 10px;font-size:9px}}
-</style></head><body>
+.house-selected-label{display:block;position:relative;z-index:2;margin:7px auto 0;width:max-content;max-width:95%;padding:4px 8px;border-radius:20px;background:linear-gradient(90deg,#b77a25,#f5d98b);color:#24130b;font-size:8px;font-weight:950;letter-spacing:.7px;box-shadow:0 0 14px #f5c65c55}#houseGrid .house.selected{border-color:#ffe08a;background:linear-gradient(155deg,#49301a,#1b1113 70%);box-shadow:0 0 0 2px #f5c65c44,0 0 25px #ed243d55,inset 0 0 18px #f5c65c18}</style></head><body>
 <div class="app"><header class="top"><div class="brand"><span class="mark">♛</span>NEXZORA <i>12</i></div><div class="coins">🪙 <b id="coins">2,450</b> NEX COINS</div></header>
 <div class="layout"><aside class="side"><button class="nav active" data-view="Home"><span>⌂</span>Home</button><button class="nav" data-view="12 Houses"><span>♛</span>12 Houses</button><button class="nav" data-view="Live Round"><span>ϟ</span>Live Round</button><button class="nav" data-view="Leaderboard"><span>🏆</span>Leaderboard</button><button class="nav" data-view="Money"><span>✦</span>Money</button><button class="nav" data-view="History"><span>◷</span>History</button><button class="nav" data-view="Admin Panel"><span>⚙</span>Admin Panel</button><button class="nav" data-view="Profile"><span>♙</span>Profile</button><div class="sidebox">👑<br><b>12 ROYAL HOUSES</b><small>Enter the arena</small></div></aside>
 <main class="main"><div class="intro" id="intro"><div class="eyebrow">THE ROYAL HOUSES ARENA</div><h1>Welcome to NEXZORA 12</h1><p>Explore the houses. Play free rounds. Collect virtual coins.</p></div>
 <div class="hero"><section class="panel round"><div class="roundhead"><h2>ROUND INTELLIGENCE</h2><small>FREE PLAY · 2 MINUTE ROUND</small></div><div class="roundrow"><div class="code"><small>ROUND CODE</small><b id="roundCode">NX-001</b></div><div class="crest"><span id="featured"></span></div><div class="timer"><small>ROUND ENDS IN</small><b id="timer">02:00</b></div></div><div class="bar"><i id="progress"></i></div><div class="status" id="status">Free-play demo round is running</div></section>
 <section class="panel result"><h3>LAST ROUND RESULT</h3><div><div class="winnerart" id="winnerArt"></div></div><div class="winnername" id="winnerName">INFERNO</div><div class="muted" id="winnerCode">NX-11 · Demo result</div></div><div class="disclaimer">Demo mode · No cash prizes or cash-out</div></section></div>
-<div class="houseshead"><h2>♛ SELECT YOUR HOUSE</h2><small>Tap any house to select it</small></div><div class="house-select-status"><div><span>YOUR SELECTED HOUSE</span><b id="selectedHouseName">ROYAL</b></div><button type="button" id="confirmHouse">CONFIRM HOUSE</button></div><section class="grid" id="houseGrid"></section>
+<div class="houseshead"><h2>♛ SELECT YOUR HOUSE</h2><small>Tap to select one or more houses</small></div><div class="house-select-status"><div><span id="selectedHouseCount">0 HOUSES SELECTED</span><b id="selectedHouseName">None yet</b></div><button type="button" id="confirmHouse">DONE</button></div><section class="grid" id="houseGrid"></section>
 <div class="lower"><section class="panel"><div class="sectionhead"><h3>◷ PREVIOUS ROUNDS</h3><button data-view="History">VIEW ALL →</button></div><div class="history" id="history"></div></section><section class="panel"><div class="sectionhead"><h3>🏆 PLAYER LEADERBOARD</h3><button data-view="Leaderboard">VIEW ALL →</button></div><div id="leaders"></div></section></div></main></div>
 <div class="footer">NEXZORA 12 · ROYAL HOUSES · Virtual entertainment only. NEX Coins have no cash value and cannot be withdrawn, transferred or exchanged.</div></div>
 <nav class="mobile"><button class="active" data-view="Home"><span>⌂</span>Home</button><button data-view="12 Houses"><span>♛</span>Houses</button><button data-view="Leaderboard"><span>🏆</span>Rank</button><button data-view="Money"><span>✦</span>Money</button><button data-view="Profile"><span>♙</span>Profile</button></nav>
@@ -169,7 +169,7 @@ function artSVG(i){
   const src="https://raw.githubusercontent.com/pavanchavha4-coder/nexzora-12-premium/main/"+encodeURIComponent(houseImages[i]);
   return '<img class="sigil house-image" src="'+src+'" alt="'+houses[i][0]+' '+houses[i][1]+' royal house artwork" loading="lazy">';
 }
-let selected=9,seconds=120,round=1,history=[10,6,1,11],toastTimer;const $=id=>document.getElementById(id);
+let selectedHouses=new Set([9]),seconds=120,round=1,history=[10,6,1,11],toastTimer;const $=id=>document.getElementById(id);
 
 const houseLore=[
 ["Flame Sovereign","Fire-born guardian of rebirth","POWER 96","SPEED 88","DEFENCE 84"],
@@ -185,15 +185,19 @@ const houseLore=[
 ["Infernal Beast","Forged in the heart of living fire","POWER 98","SPEED 87","DEFENCE 89"],
 ["Lionheart Legend","Immortal champion of all houses","POWER 97","SPEED 90","DEFENCE 95"]
 ];
+function updateHouseSelection(){
+ const names=[...selectedHouses].sort((a,b)=>a-b).map(i=>houses[i][0]);
+ $("selectedHouseCount").textContent=names.length+" HOUSE"+(names.length===1?"":"S")+" SELECTED";
+ $("selectedHouseName").textContent=names.length?names.join(", "):"No houses selected";
+}
 function showHouse(i){
- selected=i;$("featured").innerHTML=artSVG(i);renderHouses();
- $("modalArt").innerHTML=artSVG(i);$("modalTitle").textContent=houses[i][0].toUpperCase();
- $("modalText").innerHTML=houseLore[i][1]+'<div class="housefacts"><span>'+houses[i][1]+'</span><span>'+houseLore[i][2]+'</span><span>'+houseLore[i][3]+'</span><span>'+houseLore[i][4]+'</span></div><small>Illustrative house attributes · Free-play preview</small>';
- $("modal").classList.add("open");
+ if(selectedHouses.has(i))selectedHouses.delete(i);else selectedHouses.add(i);
+ $("featured").innerHTML=artSVG(i);
+ renderHouses();updateHouseSelection();
+ toast(houses[i][0]+" "+(selectedHouses.has(i)?"selected":"unselected"));
 }
 function renderHouses(){
- $("houseGrid").innerHTML=houses.map((h,i)=>'<button class="house '+(i===selected?'selected':'')+'" data-house="'+i+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small></button>').join("");
- // Delegated selection handler: keeps every house card selectable after each re-render.
+ $("houseGrid").innerHTML=houses.map((h,i)=>{const on=selectedHouses.has(i);return '<button type="button" class="house '+(on?"selected":"")'" data-house="'+i+'" aria-pressed="'+on+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small>'+(on?'<span class="house-selected-label">✓ SELECTED</span>':"")+'</button>';}).join("");
  $("houseGrid").onclick=e=>{const card=e.target.closest("button[data-house]");if(card&&$("houseGrid").contains(card))showHouse(Number(card.dataset.house));};
 }
 function renderHistory(){$("history").innerHTML=history.slice(0,8).map(i=>'<div class="historyitem"><b>'+artSVG(i)+'</b><strong>'+houses[i][0].toUpperCase()+'</strong><small>'+houses[i][1]+'</small></div>').join("")}
@@ -233,5 +237,5 @@ document.addEventListener("click",e=>{
  }
 });
 function tick(){seconds--;if(seconds<0){seconds=120;round++;const w=Math.floor(Math.random()*12);history.unshift(w);$("winnerArt").innerHTML=artSVG(w);$("winnerName").textContent=houses[w][0].toUpperCase();$("winnerCode").textContent=houses[w][1]+" · Demo result";$("roundCode").textContent="NX-"+String(round).padStart(3,"0");renderHistory();toast("Demo round complete · "+houses[w][0])}const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");$("timer").textContent=time;$("progress").style.width=(seconds/120*100)+"%";$("status").textContent="Free-play demo · Round "+round}
-$("featured").innerHTML=artSVG(selected);$("winnerArt").innerHTML=artSVG(10);renderHouses();renderHistory();$("selectedHouseName").textContent=houses[selected][0].toUpperCase();$("confirmHouse").onclick=()=>{toast(houses[selected][0]+" selected");$("modal").classList.remove("open","feature-open");};setInterval(tick,1000);
+$("featured").innerHTML=artSVG(9);$("winnerArt").innerHTML=artSVG(10);renderHouses();renderHistory();updateHouseSelection();$("confirmHouse").onclick=()=>toast(selectedHouses.size?selectedHouses.size+" houses selected":"Please select at least one house");setInterval(tick,1000);
 </script></body></html>
