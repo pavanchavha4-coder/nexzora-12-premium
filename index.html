@@ -261,7 +261,7 @@ function tick(){
    $("roundCode").textContent="NX-"+String(round).padStart(3,"0");
    $("timer").textContent="02:00";$("progress").style.width="100%";
    $("status").textContent="Free-play demo · Round "+round;
-  },10000);
+  },50000);
   return;
  }
  const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
