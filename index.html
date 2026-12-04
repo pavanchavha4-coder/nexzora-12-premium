@@ -42,6 +42,26 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
  .winnerart .house-image{width:100px;height:100px}
 }
 
+
+/* COMPACT FOUR-COLUMN HOUSE GRID + ROUND RESULT BADGE */
+#houseGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#houseGrid .house{min-height:0;padding:7px 5px 9px;gap:4px}
+#houseGrid .house .art{height:112px;padding:5px;background:radial-gradient(ellipse at center,#4a1b25 0%,#1b1016 58%,transparent 78%)}
+#houseGrid .house .house-image{width:100%;height:100%;object-fit:contain}
+#houseGrid .house strong{font-size:11px;line-height:1.2}
+#houseGrid .house small{font-size:9px;line-height:1.2}
+#winnerArt{width:126px;height:126px;margin:9px auto;display:flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;border:2px solid var(--gold);background:radial-gradient(circle,#4a1b25,#10090d 72%);box-shadow:0 0 0 5px #f5c65c18,0 0 28px #ed243d77,inset 0 0 18px #ed243d44}
+#winnerArt .house-image{width:100%;height:100%;max-width:none;object-fit:cover;border-radius:50%;padding:4px}
+.winnerart{font-size:0;filter:none}
+@media(max-width:620px){
+ #houseGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #houseGrid .house{padding:5px 3px 7px;border-radius:9px}
+ #houseGrid .house .art{height:84px;padding:3px}
+ #houseGrid .house strong{font-size:9px;letter-spacing:0}
+ #houseGrid .house small{font-size:8px}
+ #winnerArt{width:112px;height:112px}
+}
+
 </style></head><body>
 <div class="app"><header class="top"><div class="brand"><span class="mark">♛</span>NEXZORA <i>12</i></div><div class="coins">🪙 <b id="coins">2,450</b> NEX COINS</div></header>
 <div class="layout"><aside class="side"><button class="nav active" data-view="Home"><span>⌂</span>Home</button><button class="nav" data-view="12 Houses"><span>♛</span>12 Houses</button><button class="nav" data-view="Live Round"><span>ϟ</span>Live Round</button><button class="nav" data-view="Leaderboard"><span>🏆</span>Leaderboard</button><button class="nav" data-view="My Wallet"><span>▣</span>My Wallet</button><button class="nav" data-view="History"><span>◷</span>History</button><button class="nav" data-view="Admin Panel"><span>⚙</span>Admin Panel</button><button class="nav" data-view="Profile"><span>♙</span>Profile</button><div class="sidebox">👑<br><b>12 ROYAL HOUSES</b><small>Enter the arena</small></div></aside>
