@@ -115,13 +115,22 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .color-selection button{border:1px solid #c18b4a;border-radius:9px;padding:10px 15px;background:linear-gradient(100deg,#a40e29,#4a101d);font-size:10px;font-weight:850;letter-spacing:1px}
 .color-selection button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.5)}
 @media(max-width:480px){.color-arena{padding:13px}.color-choice{min-height:92px}.color-choice i{width:25px;height:25px}.color-head h2{font-size:15px}.color-selection button{padding:9px 10px;font-size:9px}}
+
+/* HOUSE SELECTION CONTROL */
+.house-select-status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;padding:12px 14px;border:1px solid #8d633d;border-radius:12px;background:linear-gradient(110deg,#35121d,#130b10);box-shadow:inset 0 1px #ffffff18}
+.house-select-status span{font-size:11px;color:#cdb9a0}
+.house-select-status b{display:block;color:#ffe3a0;font-size:13px;margin-top:3px}
+.house-select-status button{border:1px solid #d4a85b;border-radius:9px;padding:10px 14px;background:linear-gradient(100deg,#a40e29,#4a101d);font-size:10px;font-weight:850;letter-spacing:1px;white-space:nowrap}
+#houseGrid .house{cursor:pointer;touch-action:manipulation}
+#houseGrid .house.selected{border-color:#ffe08a;box-shadow:0 0 0 2px #f5c65c44,0 0 25px #ed243d55,inset 0 0 18px #f5c65c12}
+@media(max-width:480px){.house-select-status{padding:10px}.house-select-status button{padding:9px 10px;font-size:9px}}
 </style></head><body>
 <div class="app"><header class="top"><div class="brand"><span class="mark">♛</span>NEXZORA <i>12</i></div><div class="coins">🪙 <b id="coins">2,450</b> NEX COINS</div></header>
 <div class="layout"><aside class="side"><button class="nav active" data-view="Home"><span>⌂</span>Home</button><button class="nav" data-view="12 Houses"><span>♛</span>12 Houses</button><button class="nav" data-view="Live Round"><span>ϟ</span>Live Round</button><button class="nav" data-view="Leaderboard"><span>🏆</span>Leaderboard</button><button class="nav" data-view="Money"><span>✦</span>Money</button><button class="nav" data-view="History"><span>◷</span>History</button><button class="nav" data-view="Admin Panel"><span>⚙</span>Admin Panel</button><button class="nav" data-view="Profile"><span>♙</span>Profile</button><div class="sidebox">👑<br><b>12 ROYAL HOUSES</b><small>Enter the arena</small></div></aside>
 <main class="main"><div class="intro" id="intro"><div class="eyebrow">THE ROYAL HOUSES ARENA</div><h1>Welcome to NEXZORA 12</h1><p>Explore the houses. Play free rounds. Collect virtual coins.</p></div>
 <div class="hero"><section class="panel round"><div class="roundhead"><h2>ROUND INTELLIGENCE</h2><small>FREE PLAY · 2 MINUTE ROUND</small></div><div class="roundrow"><div class="code"><small>ROUND CODE</small><b id="roundCode">NX-001</b></div><div class="crest"><span id="featured"></span></div><div class="timer"><small>ROUND ENDS IN</small><b id="timer">02:00</b></div></div><div class="bar"><i id="progress"></i></div><div class="status" id="status">Free-play demo round is running</div></section>
 <section class="panel result"><h3>LAST ROUND RESULT</h3><div><div class="winnerart" id="winnerArt"></div></div><div class="winnername" id="winnerName">INFERNO</div><div class="muted" id="winnerCode">NX-11 · Demo result</div></div><div class="disclaimer">Demo mode · No cash prizes or cash-out</div></section></div>
-<section class="color-arena panel" aria-label="Free-play colour selector"><div class="color-head"><div><small>FREE PLAY · VIRTUAL ONLY</small><h2>CHOOSE YOUR COLOUR</h2><p>Select a colour for your current demo round.</p></div><span class="color-round">ROUND <b id="colorRound">001</b></span></div><div class="color-options" id="colorOptions"><button type="button" class="color-choice red-choice" data-color="Red" aria-pressed="false"><i></i><b>RED</b><small>Ruby</small></button><button type="button" class="color-choice green-choice" data-color="Green" aria-pressed="false"><i></i><b>GREEN</b><small>Emerald</small></button><button type="button" class="color-choice violet-choice" data-color="Violet" aria-pressed="false"><i></i><b>VIOLET</b><small>Royal</small></button></div><div class="color-selection"><span id="colorSelected">No colour selected</span><button type="button" id="confirmColor" disabled>SELECT COLOUR</button></div><p class="color-note" id="colorNote">Choose one colour. This is a visual free-play selection only; no money or coins are used.</p></section><div class="houseshead"><h2>✦ 12 ROYAL HOUSES</h2><small>Choose a house to view its crest</small></div><section class="grid" id="houseGrid"></section>
+<div class="houseshead"><h2>♛ SELECT YOUR HOUSE</h2><small>Tap any house to select it</small></div><div class="house-select-status"><div><span>YOUR SELECTED HOUSE</span><b id="selectedHouseName">ROYAL</b></div><button type="button" id="confirmHouse">CONFIRM HOUSE</button></div><section class="grid" id="houseGrid"></section>
 <div class="lower"><section class="panel"><div class="sectionhead"><h3>◷ PREVIOUS ROUNDS</h3><button data-view="History">VIEW ALL →</button></div><div class="history" id="history"></div></section><section class="panel"><div class="sectionhead"><h3>🏆 PLAYER LEADERBOARD</h3><button data-view="Leaderboard">VIEW ALL →</button></div><div id="leaders"></div></section></div></main></div>
 <div class="footer">NEXZORA 12 · ROYAL HOUSES · Virtual entertainment only. NEX Coins have no cash value and cannot be withdrawn, transferred or exchanged.</div></div>
 <nav class="mobile"><button class="active" data-view="Home"><span>⌂</span>Home</button><button data-view="12 Houses"><span>♛</span>Houses</button><button data-view="Leaderboard"><span>🏆</span>Rank</button><button data-view="Money"><span>✦</span>Money</button><button data-view="Profile"><span>♙</span>Profile</button></nav>
@@ -187,24 +196,6 @@ function renderHouses(){
  // Delegated selection handler: keeps every house card selectable after each re-render.
  $("houseGrid").onclick=e=>{const card=e.target.closest("button[data-house]");if(card&&$("houseGrid").contains(card))showHouse(Number(card.dataset.house));};
 }
-let chosenColor="";
-function setupColorPicker(){
- const options=$("colorOptions");if(!options)return;
- options.addEventListener("click",e=>{
-  const btn=e.target.closest("[data-color]");if(!btn)return;
-  chosenColor=btn.dataset.color;
-  options.querySelectorAll("[data-color]").forEach(b=>{const on=b===btn;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on));});
-  $("colorSelected").textContent=chosenColor+" selected";
-  $("confirmColor").disabled=false;
-  $("colorNote").textContent="Ready for this free-play round. No money or coins are used.";
- });
- $("confirmColor").addEventListener("click",()=>{
-  if(!chosenColor)return;
-  $("colorNote").textContent=chosenColor+" saved as your colour choice for demo round "+round+". This does not affect results.";
-  toast(chosenColor+" colour selected · Free play");
-  $("confirmColor").textContent="SELECTED ✓";
- });
-}
 function renderHistory(){$("history").innerHTML=history.slice(0,8).map(i=>'<div class="historyitem"><b>'+artSVG(i)+'</b><strong>'+houses[i][0].toUpperCase()+'</strong><small>'+houses[i][1]+'</small></div>').join("")}
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2200)}
 function modal(title,msg){$("modal").classList.remove("feature-open");$("modalArt").innerHTML="";$("modalTitle").textContent=title;$("modalText").textContent=msg;$("modal").classList.add("open")}
@@ -241,6 +232,6 @@ document.addEventListener("click",e=>{
   renderWallet();toast("500 preview coins credited");
  }
 });
-function tick(){seconds--;if(seconds<0){seconds=120;round++;$("colorRound").textContent=String(round).padStart(3,"0");chosenColor="";$("colorOptions").querySelectorAll("[data-color]").forEach(b=>{b.classList.remove("selected");b.setAttribute("aria-pressed","false")});$("colorSelected").textContent="No colour selected";$("confirmColor").disabled=true;$("confirmColor").textContent="SELECT COLOUR";$("colorNote").textContent="New demo round started. Choose a colour.";const w=Math.floor(Math.random()*12);history.unshift(w);$("winnerArt").innerHTML=artSVG(w);$("winnerName").textContent=houses[w][0].toUpperCase();$("winnerCode").textContent=houses[w][1]+" · Demo result";$("roundCode").textContent="NX-"+String(round).padStart(3,"0");renderHistory();toast("Demo round complete · "+houses[w][0])}const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");$("timer").textContent=time;$("progress").style.width=(seconds/120*100)+"%";$("status").textContent="Free-play demo · Round "+round}
-$("featured").innerHTML=artSVG(selected);$("winnerArt").innerHTML=artSVG(10);renderHouses();renderHistory();setupColorPicker();setInterval(tick,1000);
+function tick(){seconds--;if(seconds<0){seconds=120;round++;const w=Math.floor(Math.random()*12);history.unshift(w);$("winnerArt").innerHTML=artSVG(w);$("winnerName").textContent=houses[w][0].toUpperCase();$("winnerCode").textContent=houses[w][1]+" · Demo result";$("roundCode").textContent="NX-"+String(round).padStart(3,"0");renderHistory();toast("Demo round complete · "+houses[w][0])}const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");$("timer").textContent=time;$("progress").style.width=(seconds/120*100)+"%";$("status").textContent="Free-play demo · Round "+round}
+$("featured").innerHTML=artSVG(selected);$("winnerArt").innerHTML=artSVG(10);renderHouses();renderHistory();$("selectedHouseName").textContent=houses[selected][0].toUpperCase();$("confirmHouse").onclick=()=>{toast(houses[selected][0]+" selected");$("modal").classList.remove("open","feature-open");};setInterval(tick,1000);
 </script></body></html>
