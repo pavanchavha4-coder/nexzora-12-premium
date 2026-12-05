@@ -234,7 +234,8 @@ document.addEventListener("click",e=>{
    box.hidden=false;
    box.innerHTML='<b>COIN REQUEST READY · '+amount+' COINS</b><p>Selected request: <strong>'+amount+' NEX Coins</strong>.</p><small>Demo preview only. Request delivery, admin approval and wallet credit are not live until Firebase backend is connected. No coins have been added.</small>';
   }
-  document.querySelectorAll("[data-coin-request]").forEach(x=>x.classList.toggle("chosen",x===request));\n  toast(amount+" coin request selected");
+  document.querySelectorAll("[data-coin-request]").forEach(x=>x.classList.toggle("chosen",x===request));
+  toast(amount+" coin request selected");
   return;
  }
  const btn=e.target.closest("[data-wallet-action]");if(!btn)return;
