@@ -294,12 +294,43 @@ function updateHouseSelection(){
  $("selectedHouseCount").textContent=names.length+" HOUSE"+(names.length===1?"":"S")+" SELECTED";
  $("selectedHouseName").textContent=names.length?names.join(", "):"No houses selected";
 }
-function showHouse(i){
- if(selectedHouses.has(i))selectedHouses.delete(i);else selectedHouses.add(i);
- $("featured").innerHTML=artSVG(i);
- renderHouses();updateHouseSelection();
- toast(houses[i][0]+" "+(selectedHouses.has(i)?"selected":"unselected"));
+let detailHouseIndex=0,detailAmount=20,detailSets=1;
+function renderHouseDetail(i){
+ detailHouseIndex=i;
+ const h=houses[i],l=houseLore[i];
+ $("modalArt").innerHTML=artSVG(i);
+ $("modalTitle").textContent=h[0].toUpperCase();
+ $("modalText").innerHTML='<div class="house-detail-kicker">NEXZORA 10X · VIRTUAL DEMO</div><p class="house-detail-desc">'+h[1]+'</p><div class="house-detail-stats"><span>'+l[2]+'</span><span>'+l[3]+'</span><span>'+l[4]+'</span></div><h3 class="house-detail-label">01 / SELECT NEX COINS</h3><div class="house-detail-options">'+[20,50,100,200,500].map(n=>'<button type="button" class="detail-chip '+(detailAmount===n?'chosen':'')+'" data-detail-amount="'+n+'">'+n+' Coins</button>').join('')+'</div><label class="house-detail-label" for="detailCustomAmount">CUSTOM AMOUNT · MINIMUM 20 COINS</label><input class="house-detail-input" id="detailCustomAmount" type="number" min="20" step="1" inputmode="numeric" placeholder="Enter 20 or more coins" value="'+(detailAmount>500||![20,50,100,200,500].includes(detailAmount)?detailAmount:'')+'"><h3 class="house-detail-label">02 / SELECT SET COUNT</h3><p class="house-detail-desc">Choose how many times to repeat the same virtual selection.</p><div class="house-detail-options">'+[1,2,3,5,10].map(n=>'<button type="button" class="detail-chip '+(detailSets===n?'chosen':'')+'" data-detail-sets="'+n+'">'+n+' Set'+(n===1?'':'s')+'</button>').join('')+'</div><label class="house-detail-label" for="detailCustomSets">CUSTOM SET COUNT</label><input class="house-detail-input" id="detailCustomSets" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter number of sets" value="'+([1,2,3,5,10].includes(detailSets)?'':detailSets)+'"><div class="house-detail-total"><small>DEMO SELECTION TOTAL</small><strong id="detailTotal">'+(detailAmount*detailSets).toLocaleString('en-IN')+' NEX Coins</strong><span id="detailValidation">No coins are deducted. This is a virtual preview only.</span></div><button type="button" class="detail-confirm" id="detailConfirm">CONFIRM DEMO SELECTION</button><p class="house-detail-disclaimer">Virtual game credits only. NEX Coins have no cash value and cannot be bought, transferred, redeemed or withdrawn. No cash prizes or payouts.</p>';
+ $("modal").classList.add("feature-open","open");
+ const amountInput=$("detailCustomAmount"),setsInput=$("detailCustomSets");
+ $("modalText").onclick=e=>{
+  const a=e.target.closest("[data-detail-amount]"),n=e.target.closest("[data-detail-sets]");
+  if(a){detailAmount=Number(a.dataset.detailAmount);renderHouseDetail(i);return;}
+  if(n){detailSets=Number(n.dataset.detailSets);renderHouseDetail(i);return;}
+  if(e.target.closest("#detailConfirm")){
+   if(!Number.isInteger(detailAmount)||detailAmount<20||!Number.isInteger(detailSets)||detailSets<1){toast("Enter at least 20 coins and 1 set");return;}
+   toast("Demo selection saved · No coins deducted");
+   $("modal").classList.remove("open","feature-open");
+  }
+ };
+ $("modalText").oninput=e=>{
+  if(e.target.id==="detailCustomAmount"){
+   const v=Number(e.target.value);if(e.target.value!==""&&Number.isInteger(v)&&v>=20)detailAmount=v;
+   else if(e.target.value!=="")detailAmount=0;
+  }
+  if(e.target.id==="detailCustomSets"){
+   const v=Number(e.target.value);if(e.target.value!==""&&Number.isInteger(v)&&v>=1)detailSets=v;
+   else if(e.target.value!=="")detailSets=0;
+  }
+  const total=$("detailTotal"),validation=$("detailValidation");
+  if(total)total.textContent=(detailAmount>=20&&detailSets>=1? (detailAmount*detailSets).toLocaleString('en-IN')+' NEX Coins':'—');
+  if(validation)validation.textContent=detailAmount<20?'Minimum amount is 20 NEX Coins.':detailSets<1?'Set count must be at least 1.':'No coins are deducted. This is a virtual preview only.';
+  document.querySelectorAll("[data-detail-amount]").forEach(b=>b.classList.toggle("chosen",Number(b.dataset.detailAmount)===detailAmount));
+  document.querySelectorAll("[data-detail-sets]").forEach(b=>b.classList.toggle("chosen",Number(b.dataset.detailSets)===detailSets));
+ };
 }
+function showHouse(i){detailAmount=20;detailSets=1;renderHouseDetail(i);}
+
 function renderHouses(){
  $("houseGrid").innerHTML=houses.map((h,i)=>{const on=selectedHouses.has(i);return '<button type="button" class="house '+(on?"selected":"")+'" data-house="'+i+'" aria-pressed="'+on+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small>'+(on?'<span class="house-selected-label">✓ SELECTED</span>':"")+'</button>';}).join("");
  $("houseGrid").onclick=e=>{const card=e.target.closest("button[data-house]");if(card&&$("houseGrid").contains(card))showHouse(Number(card.dataset.house));};
@@ -413,6 +444,27 @@ $("featured").innerHTML=artSVG(9);renderHouses();renderHistory();updateHouseSele
 .coin-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 15px}.coin-request-grid button{position:relative;display:flex;min-height:104px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #663441;border-radius:15px;background:linear-gradient(145deg,#29141d,#100a0e);color:#ffe3a0;box-shadow:inset 0 1px #ffffff12,0 9px 20px #0006;transition:.2s}.coin-request-grid button .coin-option-icon{font-size:15px;color:#f5c65c}.coin-request-grid button b{font-size:26px;line-height:1.05;letter-spacing:-.5px}.coin-request-grid button small{font-size:8px;letter-spacing:1.7px;color:#bdaeb3}.coin-request-grid button em{position:absolute;top:8px;right:9px;font-size:7px;font-style:normal;letter-spacing:1px;color:#f5c65c}.coin-request-grid button.chosen{border-color:#f5c65c;background:radial-gradient(ellipse at 50% 0%,#782238,#29101a 72%);box-shadow:0 0 0 2px #f5c65c30,0 0 24px #ed243d44,inset 0 1px #ffffff2a;transform:translateY(-2px)}
 .nex-wallet-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:17px 0 22px}.nex-wallet-stats>div{padding:13px;border:1px solid #4e2b36;border-radius:12px;background:linear-gradient(145deg,#1b1117,#0d090c)}.nex-wallet-stats span{display:block;font-size:8px;letter-spacing:1.2px;color:#bbaab0}.nex-wallet-stats b{display:block;margin-top:6px;font-size:20px;color:#f5d58a}.history-heading{margin-top:23px}.nex-history-icon{font-size:21px;color:#f5c65c}.nex-wallet-history{padding:5px 12px;border:1px solid #4e2b36;border-radius:13px;background:#0d090c}.nex-wallet-history .page-note{margin:8px 0}.nex-virtual-note{display:flex;gap:10px;align-items:flex-start;margin-top:15px;padding:12px;border:1px solid #67472e;border-radius:12px;background:linear-gradient(110deg,#241711,#110c0d)}.nex-virtual-note>span{font-size:18px;color:#f5c65c}.nex-virtual-note p{margin:0;color:#bcaeb0;font-size:10px;line-height:1.6}.nex-virtual-note b{color:#f5d58a;letter-spacing:1px;font-size:9px}.request-preview{border-color:#c09150;background:linear-gradient(145deg,#2a171d,#100b0e);box-shadow:0 8px 22px #0006}
 @media(max-width:620px){.nex-wallet-hero{padding:18px 16px 15px;border-radius:17px}.nex-wallet-label{margin-top:21px}.nex-wallet-bottom{margin-top:18px}.nex-wallet-heading h3{font-size:16px}.coin-request-grid{gap:9px}.coin-request-grid button{min-height:96px}.nex-wallet-stats{gap:8px}.nex-wallet-stats>div{padding:11px}}
+</style>
+
+<style>
+/* House detail selection page — virtual NEX Coins only */
+.house-detail-kicker{font-size:10px;letter-spacing:2px;color:#f5c65c;margin:8px 0}
+.house-detail-desc{color:#bdaeb3;font-size:12px;line-height:1.6}
+.house-detail-stats{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 20px}
+.house-detail-stats span{padding:7px 10px;border:1px solid #765033;border-radius:20px;color:#f5d58a;font-size:9px}
+.house-detail-label{display:block;margin:18px 0 9px;color:#f5d58a;font-size:11px;letter-spacing:1.2px}
+.house-detail-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.detail-chip{min-height:45px;border:1px solid #68404a;border-radius:10px;background:linear-gradient(145deg,#29141d,#100a0e);color:#f5e5c6;font-size:12px;font-weight:750}
+.detail-chip.chosen{border-color:#f5c65c;background:linear-gradient(145deg,#7b1d30,#32111c);box-shadow:0 0 0 1px #f5c65c55,0 0 16px #ed243d33;color:#ffe5a0}
+.house-detail-input{display:block;width:100%;min-height:46px;margin-top:8px;padding:12px;border:1px solid #68404a;border-radius:10px;background:#0d090c;color:#fff;font:inherit;font-size:14px;outline:none}
+.house-detail-input:focus{border-color:#f5c65c}
+.house-detail-total{margin-top:19px;padding:17px;border:1px solid #9c7041;border-radius:13px;background:radial-gradient(ellipse at 80% 0,#612033,#170d12 75%);text-align:center}
+.house-detail-total small,.house-detail-total span{display:block;color:#c9b6b3;font-size:9px;letter-spacing:1px}
+.house-detail-total strong{display:block;margin:7px 0;color:#ffe4a0;font-size:clamp(25px,7vw,34px)}
+.house-detail-total span{letter-spacing:0;line-height:1.5}
+.detail-confirm{width:100%;margin-top:13px;padding:14px;border:1px solid #d5a95b;border-radius:11px;background:linear-gradient(100deg,#a40e29,#4a101d);color:#fff;font-weight:850;letter-spacing:1px}
+.house-detail-disclaimer{margin-top:12px;padding:10px;border:1px solid #50303a;border-radius:9px;color:#b9a9ae;font-size:10px;line-height:1.6}
+@media(max-width:620px){.house-detail-options{gap:7px}.detail-chip{font-size:11px;min-height:43px}}
 </style>
 </body></html>
 <style>
