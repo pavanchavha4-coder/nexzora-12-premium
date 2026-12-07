@@ -518,3 +518,46 @@ $("featured").innerHTML=artSVG(9);renderHouses();renderHistory();renderWinnerHis
 .round.show-winner .winner-reveal-time{order:6!important;display:block!important;width:100%!important;margin-top:5px!important;padding:5px 4px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#f5d58a!important;font-size:11px!important;font-weight:850!important;letter-spacing:.7px!important;text-align:center!important;box-shadow:none!important}
 @media(max-width:620px){.round.show-winner{padding:15px 9px!important}.round.show-winner .winner-reveal{padding:16px 8px 12px!important}.round.show-winner .winner-reveal-art{height:clamp(140px,38vw,170px)!important}.round.show-winner .winner-reveal-name{font-size:31px!important}}
 </style>
+
+<style>
+/* MOBILE WIDTH + ALIGNMENT FIX — VRITRA 10X */
+html,body{width:100%;max-width:100%;min-width:0;margin:0;overflow-x:hidden}
+.app{display:block;width:100%;max-width:none;min-width:0;margin:0;padding:12px 12px 82px}
+.layout,.main{display:block;width:100%;max-width:none;min-width:0}
+.top,.intro,.hero,.round,.winner-history-panel,.houseshead,#houseGrid,.lower,.footer{width:100%;max-width:none;min-width:0}
+.hero{grid-template-columns:minmax(0,1fr)}
+.round{min-width:0}
+.winner-history-panel{overflow:hidden}
+.winner-history-panel .history{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#houseGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#houseGrid .house{width:100%;min-width:0}
+#houseGrid .house .art{height:clamp(62px,18vw,112px)}
+.houseshead{gap:10px}
+.houseshead h2{min-width:0}
+.houseshead small{max-width:45%;text-align:right}
+.mobile{left:0;right:0;width:100%;max-width:100%;box-sizing:border-box}
+@media(max-width:620px){
+ .app{padding:10px 10px calc(82px + env(safe-area-inset-bottom))}
+ .top{width:100%;gap:8px}
+ .brand{font-size:clamp(20px,5.2vw,28px);letter-spacing:-1px}
+ .mark{flex:0 0 auto}
+ .coins{white-space:nowrap;font-size:10px;padding:8px 10px}
+ .intro h1{font-size:clamp(23px,6vw,30px)}
+ .intro p{font-size:12px;line-height:1.45}
+ .round{padding:17px 10px}
+ .roundrow{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,.9fr);gap:6px}
+ .code,.timer{min-width:0}
+ .code b{font-size:clamp(15px,4.3vw,20px)}
+ .timer b{font-size:clamp(20px,6vw,27px)}
+ .crest{min-width:0}
+ .winner-history-panel{padding:12px 10px}
+ .houseshead h2{font-size:15px}
+ #houseGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ #houseGrid .house{min-height:0;padding:7px 3px 8px}
+ #houseGrid .house .art{height:clamp(58px,17vw,82px);padding:3px}
+ #houseGrid .house strong{font-size:clamp(8px,2.5vw,11px);letter-spacing:.3px}
+ #houseGrid .house small{font-size:8px}
+ .lower{grid-template-columns:minmax(0,1fr)}
+ .mobile{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+}
+</style>
