@@ -410,12 +410,25 @@ document.addEventListener("click",e=>{
   renderWallet();toast("500 preview coins credited");
  }
 });
-let revealingWinner=false,winnerCountdownInterval=null;
+let revealingWinner=false,winnerSeconds=0;
 function tick(){
- if(revealingWinner)return;
+ if(revealingWinner){
+  winnerSeconds=Math.max(0,winnerSeconds-1);
+  $("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:"+String(winnerSeconds).padStart(2,"0");
+  if(winnerSeconds===0){
+   $("winnerReveal").hidden=true;
+   $("winnerName").textContent="";$("winnerArt").innerHTML="";$("winnerCode").textContent="";$("winnerTime").textContent="";
+   document.querySelector(".round").classList.remove("show-winner");
+   round++;seconds=60;revealingWinner=false;
+   $("roundCode").textContent="NX-"+String(round).padStart(3,"0");
+   $("timer").textContent="01:00";$("progress").style.width="100%";
+   $("status").textContent="Free-play demo · Round "+round;
+  }
+  return;
+ }
  seconds--;
  if(seconds<=0){
-  seconds=0;revealingWinner=true;
+  seconds=0;revealingWinner=true;winnerSeconds=10;
   const w=Math.floor(Math.random()*12);
   history.unshift(w);
   const roundPanel=document.querySelector(".round");
@@ -424,24 +437,14 @@ function tick(){
   $("winnerName").textContent=houses[w][0].toUpperCase();
   $("winnerArt").innerHTML=artSVG(w);
   $("winnerCode").textContent=houses[w][1]+" · Demo winner";
-  let winnerSeconds=10;
-  const winnerFill=$("winnerProgressFill");winnerFill.style.animation="none";void winnerFill.offsetWidth;winnerFill.style.animation="winnerDrain 10s linear forwards";
-  $("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:"+String(winnerSeconds).padStart(2,"0");
-  clearInterval(winnerCountdownInterval);
-  winnerCountdownInterval=setInterval(()=>{
-   winnerSeconds=Math.max(0,winnerSeconds-1);
-   $("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:"+String(winnerSeconds).padStart(2,"0");
-   if(winnerSeconds===0){
-    clearInterval(winnerCountdownInterval);winnerCountdownInterval=null;
-    $("winnerReveal").hidden=true;
-    $("winnerName").textContent="";$("winnerArt").innerHTML="";$("winnerCode").textContent="";$("winnerTime").textContent="";
-    roundPanel.classList.remove("show-winner");
-    round++;seconds=60;revealingWinner=false;
-    $("roundCode").textContent="NX-"+String(round).padStart(3,"0");
-    $("timer").textContent="01:00";$("progress").style.width="100%";
-    $("status").textContent="Free-play demo · Round "+round;
-   }
-  },1000);
+  const winnerFill=$("winnerProgressFill");
+  winnerFill.style.animation="none";void winnerFill.offsetWidth;
+  winnerFill.style.animation="winnerDrain 10s linear forwards";
+  $("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:10";
+  $("winnerReveal").querySelector(".congrats").textContent="CONGRATULATIONS!";
+  $("status").textContent="Round "+round+" completed";
+  renderHistory();renderWinnerHistory();toast("Demo round complete · "+houses[w][0]);
+  $("timer").textContent="00:00";$("progress").style.width="0%";
   return;
  }
  const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
