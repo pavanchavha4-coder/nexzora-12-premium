@@ -428,21 +428,20 @@ function tick(){
   const winnerFill=$("winnerProgressFill");winnerFill.style.animation="none";void winnerFill.offsetWidth;winnerFill.style.animation="winnerDrain 10s linear forwards";
   $("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:"+String(winnerSeconds).padStart(2,"0");
   clearInterval(winnerCountdownInterval);
-  winnerCountdownInterval=setInterval(()=>{winnerSeconds=Math.max(0,winnerSeconds-1);$("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:"+String(winnerSeconds).padStart(2,"0");},1000);
-  $("winnerReveal").querySelector(".congrats").textContent="CONGRATULATIONS!";
-  $("status").textContent="Round "+round+" completed";
-  renderHistory();renderWinnerHistory();toast("Demo round complete · "+houses[w][0]);
-  $("timer").textContent="00:00";$("progress").style.width="0%";
-  setTimeout(()=>{
-   clearInterval(winnerCountdownInterval);winnerCountdownInterval=null;
-   $("winnerReveal").hidden=true;
-   $("winnerName").textContent="";$("winnerArt").innerHTML="";$("winnerCode").textContent="";$("winnerTime").textContent="";
-   roundPanel.classList.remove("show-winner");
-   round++;seconds=60;revealingWinner=false;
-   $("roundCode").textContent="NX-"+String(round).padStart(3,"0");
-   $("timer").textContent="01:00";$("progress").style.width="100%";
-   $("status").textContent="Free-play demo · Round "+round;
-  },10000);
+  winnerCountdownInterval=setInterval(()=>{
+   winnerSeconds=Math.max(0,winnerSeconds-1);
+   $("winnerTime").textContent="WINNING HOUSE DISPLAY TIME · 00:"+String(winnerSeconds).padStart(2,"0");
+   if(winnerSeconds===0){
+    clearInterval(winnerCountdownInterval);winnerCountdownInterval=null;
+    $("winnerReveal").hidden=true;
+    $("winnerName").textContent="";$("winnerArt").innerHTML="";$("winnerCode").textContent="";$("winnerTime").textContent="";
+    roundPanel.classList.remove("show-winner");
+    round++;seconds=60;revealingWinner=false;
+    $("roundCode").textContent="NX-"+String(round).padStart(3,"0");
+    $("timer").textContent="01:00";$("progress").style.width="100%";
+    $("status").textContent="Free-play demo · Round "+round;
+   }
+  },1000);
   return;
  }
  const time=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
