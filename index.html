@@ -459,7 +459,10 @@ function rotateFeaturedHouse(){
 }
 rotateFeaturedHouse();
 setInterval(rotateFeaturedHouse,1400);
-renderHouses();renderHistory();renderWinnerHistory();updateHouseSelection();$("confirmHouse").onclick=()=>toast(selectedHouses.size?selectedHouses.size+" houses selected":"Please select at least one house");setInterval(tick,1000);
+// Start the round clock before UI rendering so rendering cannot prevent the countdown.
+if(window.vritraRoundClock)clearInterval(window.vritraRoundClock);
+window.vritraRoundClock=setInterval(tick,1000);
+renderHouses();renderHistory();renderWinnerHistory();updateHouseSelection();$("confirmHouse").onclick=()=>toast(selectedHouses.size?selectedHouses.size+" houses selected":"Please select at least one house");
 </script>
 /* VRITRA 10X wallet and admin dashboard refresh */
 .coin-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
