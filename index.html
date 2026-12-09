@@ -150,6 +150,11 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .modalbg.feature-open #close,.modalbg.feature-open #okay{margin-top:8px;padding:7px 14px;font-size:11px}
 @media(max-width:620px){.modalbg.feature-open{padding:7px}.modalbg.feature-open .modal{width:100%;max-width:440px;min-height:0;max-height:91dvh;padding:10px 12px}.modalbg.feature-open #modalArt{height:65px}.modalbg.feature-open #modalArt .sigil{width:56px;height:64px}.modalbg.feature-open #modalTitle{font-size:18px}.house-detail-label{margin:6px 0 4px}.house-detail-options{gap:4px}.house-detail-options .detail-chip{padding:7px 1px;font-size:9px}}
 
+.crest #featured{display:grid;place-items:center;width:100%;height:100%;transition:opacity .22s ease,transform .22s ease}
+.crest #featured .sigil{width:105px;height:122px;object-fit:contain}
+.crest #featured.crest-changing .sigil{animation:crestHouseEnter .45s ease both}
+@keyframes crestHouseEnter{from{opacity:0;transform:scale(.72) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(max-width:620px){.crest #featured .sigil{width:78px;height:92px}}
 </style><style>
 .auth-card{margin-top:14px;padding:17px;border:1px solid #75404a;border-radius:15px;background:linear-gradient(145deg,#24131b,#0d090c);box-shadow:inset 0 1px #ffffff12}
 .auth-card h3{margin:8px 0 6px;color:#f7f7f8;letter-spacing:1px;font-size:16px}.auth-status{font-size:9px;letter-spacing:1.5px;color:#a6e7b5}
@@ -443,7 +448,17 @@ function tick(){
  $("timer").textContent=time;$("progress").style.width=(seconds/60*100)+"%";
  $("status").textContent="Free-play demo · Round "+round;
 }
-$("featured").innerHTML=artSVG(9);renderHouses();renderHistory();renderWinnerHistory();updateHouseSelection();$("confirmHouse").onclick=()=>toast(selectedHouses.size?selectedHouses.size+" houses selected":"Please select at least one house");setInterval(tick,1000);
+let featuredHouseIndex=0;
+function rotateFeaturedHouse(){
+ if(revealingWinner)return;
+ const featured=$("featured");
+ featured.classList.add("crest-changing");
+ featured.innerHTML=artSVG(featuredHouseIndex);
+ featuredHouseIndex=(featuredHouseIndex+1)%houses.length;
+}
+rotateFeaturedHouse();
+setInterval(rotateFeaturedHouse,1400);
+renderHouses();renderHistory();renderWinnerHistory();updateHouseSelection();$("confirmHouse").onclick=()=>toast(selectedHouses.size?selectedHouses.size+" houses selected":"Please select at least one house");setInterval(tick,1000);
 </script>
 /* VRITRA 10X wallet and admin dashboard refresh */
 .coin-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
