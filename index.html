@@ -178,7 +178,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCBXizGFOWxL8CWPH8wYJ6fbpaT0vGFzQk",
   authDomain: "nexzora-10x.firebaseapp.com",
@@ -192,6 +192,8 @@ const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 auth.languageCode = "en";
 let currentUser = null;
+let playerCoins = 0;
+let playerBalanceUnsubscribe = null;
 let phoneConfirmation = null;
 let phoneRecaptcha = null;
 async function ensurePlayerDocument(user) {
@@ -223,9 +225,10 @@ function setAuthNotice(message, isError=false) {
 function renderAuthPanel() {
   const host=document.getElementById("authPanel"); if(!host)return;
   if(currentUser){
-    host.innerHTML='<div class="auth-card"><div class="auth-status">● ACCOUNT CONNECTED</div><h3 id="authUserName">PLAYER</h3><p id="authUserDetail"></p><p class="page-note">Tumhara account Firebase Authentication se connected hai. Virtual coin balance aur admin approvals agle secure setup phase mein connect honge.</p><button type="button" id="authSignOut">LOG OUT</button></div>';
+    host.innerHTML='<div class="auth-card"><div class="auth-status">● ACCOUNT CONNECTED</div><h3 id="authUserName">PLAYER</h3><p id="authUserDetail"></p><p class="page-note">AVAILABLE VIRTUAL COINS: <b id="profileCoins">0</b></p><p class="page-note">Yeh sirf virtual game credits hain; inki cash value ya withdrawal nahi hai.</p><button type="button" id="authSignOut">LOG OUT</button></div>';
     document.getElementById("authUserName").textContent=currentUser.displayName||"ROYAL PLAYER";
     document.getElementById("authUserDetail").textContent=currentUser.email||currentUser.phoneNumber||"Verified player account";
+    const balance=document.getElementById("profileCoins");if(balance)balance.textContent=playerCoins.toLocaleString("en-IN");
     return;
   }
   host.innerHTML='<div class="auth-card"><div class="auth-status">● SECURE PLAYER ACCESS</div><h3>PLAYER LOGIN / REGISTER</h3><p class="auth-help">Email ya mobile number se apna account kholo.</p><label class="auth-label" for="authName">PLAYER NAME · REGISTER KE LIYE</label><input class="auth-input" id="authName" autocomplete="name" placeholder="Your player name"><label class="auth-label" for="authEmail">EMAIL ADDRESS</label><input class="auth-input" id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"><label class="auth-label" for="authPassword">PASSWORD</label><input class="auth-input" id="authPassword" type="password" autocomplete="current-password" placeholder="Minimum 6 characters"><div class="auth-actions"><button type="button" id="authEmailLogin">EMAIL LOGIN</button><button type="button" class="secondary" id="authEmailRegister">CREATE ACCOUNT</button></div><div class="auth-divider"><span>OR MOBILE OTP</span></div><label class="auth-label" for="authPhone">MOBILE NUMBER</label><input class="auth-input" id="authPhone" type="tel" autocomplete="tel" placeholder="+91 9876543210"><button type="button" id="authSendOtp">SEND OTP</button><div id="authOtpArea" hidden><label class="auth-label" for="authOtp">6-DIGIT OTP</label><input class="auth-input" id="authOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter SMS OTP"><button type="button" id="authVerifyOtp">VERIFY OTP & LOGIN</button></div><div id="recaptcha-container"></div><p id="authNotice" class="auth-notice" aria-live="polite">SMS availability and charges depend on Firebase plan and mobile carrier.</p></div>';
@@ -266,9 +269,23 @@ document.addEventListener("click",async(event)=>{
     try{await signOut(auth);}catch(error){setAuthNotice(authMessage(error),true);}
   }
 });
+function watchPlayerBalance(user){
+  if(playerBalanceUnsubscribe){playerBalanceUnsubscribe();playerBalanceUnsubscribe=null;}
+  playerCoins=0;
+  const top=document.getElementById("coins");if(top)top.textContent="0";
+  if(!user){const profile=document.getElementById("profileCoins");if(profile)profile.textContent="0";return;}
+  playerBalanceUnsubscribe=onSnapshot(doc(db,"users",user.uid),(snap)=>{
+    const data=snap.exists()?snap.data():{};
+    playerCoins=Number.isSafeInteger(data.coins)?data.coins:0;
+    const header=document.getElementById("coins");if(header)header.textContent=playerCoins.toLocaleString("en-IN");
+    const profile=document.getElementById("profileCoins");if(profile)profile.textContent=playerCoins.toLocaleString("en-IN");
+    const wallet=document.getElementById("walletBalance");if(wallet)wallet.textContent="✦ "+playerCoins.toLocaleString("en-IN");
+  },(error)=>console.error("Player coin balance read failed:",error));
+}
 onAuthStateChanged(auth,async(user)=>{
   currentUser=user;
   if(user){try{await ensurePlayerDocument(user);}catch(error){console.error("Player profile sync failed:",error);}}
+  watchPlayerBalance(user);
   if(document.getElementById("modalTitle")?.textContent==="PROFILE")renderAuthPanel();
 });
 
@@ -381,12 +398,12 @@ let virtualCoins=0,walletEarned=0;
 let walletTransactions=[];
 function renderWallet(){
  const b=document.getElementById("walletBalance");if(!b)return;
- b.textContent="✦ "+virtualCoins.toLocaleString("en-IN");
+ b.textContent="✦ "+playerCoins.toLocaleString("en-IN");
  const e=document.getElementById("walletEarned");if(e)e.textContent=walletEarned.toLocaleString("en-IN");
  const n=document.getElementById("walletCount");if(n)n.textContent=walletTransactions.length;
  const h=document.getElementById("walletTransactions");
  if(h)h.innerHTML=walletTransactions.length?walletTransactions.slice(0,8).map(t=>'<div class="page-row"><span class="page-rank">＋</span><b>'+t.label+'</b><strong>+'+t.amount.toLocaleString("en-IN")+'</strong></div>').join(""):'<p class="page-note">Abhi tak koi coin transaction nahi hai.</p>';
- const top=document.getElementById("coins");if(top)top.textContent=virtualCoins.toLocaleString("en-IN");
+ const top=document.getElementById("coins");if(top)top.textContent=playerCoins.toLocaleString("en-IN");
 }
 document.addEventListener("click",e=>{
  const request=e.target.closest("[data-coin-request]");
