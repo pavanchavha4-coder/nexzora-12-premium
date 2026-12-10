@@ -178,7 +178,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyCBXizGFOWxL8CWPH8wYJ6fbpaT0vGFzQk",
   authDomain: "nexzora-10x.firebaseapp.com",
@@ -385,7 +385,7 @@ function modal(title,msg){$("modal").classList.remove("feature-open");$("modalAr
 const messages={"Home":"Welcome to the VRITRA 10X arena.","12 Houses":"Select any of the twelve Royal Houses below to inspect its crest.","Live Round":"A free-play demo countdown is running. Results are illustrative, not real or predictive.","Leaderboard":"Sample leaderboard only. Player accounts and verified rankings are not connected yet.","Money":"Virtual demo balance only. It has no real-money value and cannot be deposited, withdrawn or transferred.","History":"Previous free-play demo results are shown here.","Admin Panel":"Preview only. Secure server-side admin authentication and controls are not connected yet.","Profile":"Profile preview. Player sign-in and profile management will be connected in a later phase."};
 function pageContent(v){
  if(v==="Leaderboard")return '<div class="page-kicker">HALL OF FAME · DEMO DATA</div><div class="page-stats"><div><small>TOP PLAYER</small><b>RoyalAce</b></div><div><small>ARENA POINTS</small><b>1,250</b></div></div>'+[["01","RoyalAce","1,250"],["02","NexPlayer","980"],["03","ShadowX","870"],["04","DragonPro","760"],["05","PhoenixOne","640"]].map(x=>'<div class="page-row"><span class="page-rank">'+x[0]+'</span><b>'+x[1]+'</b><strong>'+x[2]+' <small>PTS</small></strong></div>').join("")+'<p class="page-note">Illustrative leaderboard only. No verified player accounts are connected.</p>';
- if(v==="Money")return '<div class="nex-wallet-hero"><div class="nex-wallet-top"><span class="nex-wallet-emblem">✦</span><span class="nex-wallet-tag">NEXZORA · VIRTUAL WALLET</span><span class="nex-wallet-live">● FREE PLAY</span></div><div class="nex-wallet-label">AVAILABLE BALANCE</div><strong class="nex-wallet-balance" id="walletBalance">0</strong><div class="nex-wallet-unit">NEX COINS <span>✦</span> NO CASH VALUE</div><div class="nex-wallet-bottom"><span>PLAYER WALLET</span><b>STARTING BALANCE · 0</b></div></div><div class="nex-wallet-heading"><div><span>01 / WALLET TOP-UP</span><h3>ADD NEX COINS</h3></div><span class="nex-admin-review">ADMIN APPROVAL</span></div><p class="nex-wallet-copy">Apni pasand ka ek amount select karke request bhejein. Admin approve karega tabhi virtual coins wallet mein add honge.</p><div class="coin-request-grid"><button type="button" data-coin-request="20"><span class="coin-option-icon">✦</span><b>20</b><small>NEX COINS</small></button><button type="button" data-coin-request="50"><span class="coin-option-icon">✦</span><b>50</b><small>NEX COINS</small></button><button type="button" data-coin-request="100"><span class="coin-option-icon">✦</span><b>100</b><small>NEX COINS</small></button><button type="button" data-coin-request="500"><span class="coin-option-icon">✦</span><b>500</b><small>NEX COINS</small><em>MAX</em></button></div><div id="coinRequestPreview" class="request-preview" hidden></div><div class="nex-wallet-stats"><div><span>COINS RECEIVED</span><b id="walletEarned">0</b></div><div><span>WALLET ACTIVITY</span><b id="walletCount">0</b></div></div><div class="nex-wallet-heading history-heading"><div><span>02 / ACCOUNT ACTIVITY</span><h3>COIN HISTORY</h3></div><span class="nex-history-icon">◷</span></div><div id="walletTransactions" class="nex-wallet-history"><p class="page-note">Abhi tak koi coin transaction nahi hai.</p></div><div class="nex-virtual-note"><span>ⓘ</span><p><b>VIRTUAL GAME CREDITS ONLY</b><br>NEX Coins ka koi real-money value nahi hai. Inhe kharida, transfer, redeem ya withdraw nahi kiya ja sakta.</p></div>';
+ if(v==="Money")return '<div class="nex-wallet-hero"><div class="nex-wallet-top"><span class="nex-wallet-emblem">✦</span><span class="nex-wallet-tag">NEXZORA · VIRTUAL WALLET</span><span class="nex-wallet-live">● FREE PLAY</span></div><div class="nex-wallet-label">AVAILABLE BALANCE</div><strong class="nex-wallet-balance" id="walletBalance">0</strong><div class="nex-wallet-unit">NEX COINS <span>✦</span> NO CASH VALUE</div><div class="nex-wallet-bottom"><span>PLAYER WALLET</span><b>STARTING BALANCE · 0</b></div></div><div class="nex-wallet-heading"><div><span>01 / FREE VIRTUAL COINS</span><h3>REQUEST NEX COINS</h3></div><span class="nex-admin-review">ADMIN APPROVAL</span></div><p class="nex-wallet-copy">Free virtual coins ke liye request bhejein. Admin review ke baad approve karega tabhi coins wallet mein add honge. Koi payment nahi hai.</p><div class="coin-request-grid"><button type="button" data-coin-request="20"><span class="coin-option-icon">✦</span><b>20</b><small>NEX COINS</small></button><button type="button" data-coin-request="50"><span class="coin-option-icon">✦</span><b>50</b><small>NEX COINS</small></button><button type="button" data-coin-request="100"><span class="coin-option-icon">✦</span><b>100</b><small>NEX COINS</small></button><button type="button" data-coin-request="500"><span class="coin-option-icon">✦</span><b>500</b><small>NEX COINS</small><em>MAX</em></button></div><div id="coinRequestPreview" class="request-preview" hidden></div><div class="nex-wallet-stats"><div><span>COINS RECEIVED</span><b id="walletEarned">0</b></div><div><span>WALLET ACTIVITY</span><b id="walletCount">0</b></div></div><div class="nex-wallet-heading history-heading"><div><span>02 / ACCOUNT ACTIVITY</span><h3>COIN HISTORY</h3></div><span class="nex-history-icon">◷</span></div><div id="walletTransactions" class="nex-wallet-history"><p class="page-note">Abhi tak koi coin transaction nahi hai.</p></div><div class="nex-virtual-note"><span>ⓘ</span><p><b>VIRTUAL GAME CREDITS ONLY</b><br>NEX Coins ka koi real-money value nahi hai. Inhe kharida, transfer, redeem ya withdraw nahi kiya ja sakta.</p></div>';
  if(v==="History")return '<div class="page-kicker">RECENT ARENA ROUNDS</div>'+history.slice(0,8).map((i,n)=>'<div class="page-row history-row"><span class="page-rank">#'+String(round-n).padStart(3,"0")+'</span>'+artSVG(i)+'<b>'+houses[i][0]+'</b><strong>'+houses[i][1]+'</strong></div>').join("")+'<p class="page-note">All results shown are generated demo examples.</p>';
  if(v==="Admin Panel")return '<div class="admin-banner"><span>♛</span><div><b>VRITRA 10X COMMAND CENTRE</b><small>ADMIN DASHBOARD · FRONTEND PREVIEW</small></div><em>SETUP PHASE</em></div><div class="admin-grid"><div><small>HOUSE CONTROL</small><b>12 Houses</b><span>House display and selection</span></div><div><small>ROUND CONTROL</small><b>01:00</b><span>Round display settings</span></div><div><small>PLAYER MANAGEMENT</small><b>Coming next</b><span>Player accounts and profiles</span></div><div><small>NEX COINS WALLET</small><b>Coin controls</b><span>Admin credit and ledger UI</span></div><div><small>COIN REQUESTS</small><b>Inbox planned</b><span>Review and approve requests</span></div><div><small>SECURITY</small><b>Firebase next</b><span>Admin login and database</span></div></div><div class="sectionhead"><h3>ADMIN ACTIONS</h3><span class="page-kicker">PREVIEW</span></div><div class="admin-action-list"><div class="page-row"><b>🪙 Review coin requests</b><strong>Backend pending</strong></div><div class="page-row"><b>♙ Manage players</b><strong>Backend pending</strong></div><div class="page-row"><b>＋ Credit virtual coins</b><strong>Backend pending</strong></div><div class="page-row"><b>◷ View coin transactions</b><strong>Backend pending</strong></div></div><p class="page-note">This dashboard is currently a visual frontend preview. Admin login, request delivery, approvals and wallet changes will become functional only after secure Firebase authentication and database setup.</p>';
  if(v==="Profile")return '<div class="profile-card"><div class="profile-avatar">♛</div><h3>ROYAL PLAYER</h3><span>VRITRA 10X · PLAYER PROFILE</span></div><div class="page-stats"><div><small>ARENA RANK</small><b>Unranked</b></div><div><small>NEX COINS</small><b>0 🪙</b></div></div><div id="authPanel"></div>';
@@ -405,26 +405,29 @@ function renderWallet(){
  if(h)h.innerHTML=walletTransactions.length?walletTransactions.slice(0,8).map(t=>'<div class="page-row"><span class="page-rank">＋</span><b>'+t.label+'</b><strong>+'+t.amount.toLocaleString("en-IN")+'</strong></div>').join(""):'<p class="page-note">Abhi tak koi coin transaction nahi hai.</p>';
  const top=document.getElementById("coins");if(top)top.textContent=playerCoins.toLocaleString("en-IN");
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
  const request=e.target.closest("[data-coin-request]");
  if(request){
+  if(!currentUser){toast("Pehle Profile se login karo");return;}
   const amount=Number(request.dataset.coinRequest);
+  if(![20,50,100,500].includes(amount)){toast("Invalid coin request");return;}
   const box=document.getElementById("coinRequestPreview");
-  if(box){
-   box.hidden=false;
-   box.innerHTML='<b>COIN REQUEST READY · '+amount+' COINS</b><p>Selected request: <strong>'+amount+' NEX Coins</strong>.</p><small>Demo preview only. Request delivery, admin approval and wallet credit are not live until Firebase backend is connected. No coins have been added.</small>';
-  }
+  if(box){box.hidden=false;box.textContent="Request bheji ja rahi hai...";}
   document.querySelectorAll("[data-coin-request]").forEach(x=>x.classList.toggle("chosen",x===request));
-  toast(amount+" coin request selected");
+  request.disabled=true;
+  try{
+   await addDoc(collection(db,"coinRequests"),{uid:currentUser.uid,amount,status:"pending",createdAt:serverTimestamp()});
+   if(box){box.innerHTML='<b>REQUEST SUBMITTED · '+amount+' NEX COINS</b><p>Admin review ke liye tumhari free virtual coin request save ho gayi hai.</p><small>Abhi coins add nahi hue. Approval ke baad balance update hoga. Koi payment nahi karni hai.</small>';}
+   toast("Free coin request submitted");
+  }catch(error){
+   if(box){box.textContent="Request save nahi hui: "+(error?.message||"Try again");}
+   toast("Request submit nahi hui");
+  }finally{request.disabled=false;}
   return;
  }
  const btn=e.target.closest("[data-wallet-action]");if(!btn)return;
- if(btn.dataset.walletAction==="claim"){
-  virtualCoins+=100;walletEarned+=100;walletTransactions.unshift({label:"Daily demo coin claim",amount:100});
-  renderWallet();toast("100 demo coins added");
- }else if(btn.dataset.walletAction==="admin"){
-  virtualCoins+=500;walletEarned+=500;walletTransactions.unshift({label:"Demo admin credit (preview)",amount:500});
-  renderWallet();toast("500 preview coins credited");
+ if(btn.dataset.walletAction==="claim"||btn.dataset.walletAction==="admin"){
+  toast("Coin credit abhi admin approval ke baad hi hoga");
  }
 });
 let revealingWinner=false,winnerSeconds=0;
