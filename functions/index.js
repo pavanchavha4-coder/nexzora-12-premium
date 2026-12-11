@@ -1,6 +1,7 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { randomInt, randomUUID } = require("node:crypto");
 
@@ -192,6 +193,17 @@ exports.claimRoundReward = onCall(async (request) => {
     return { alreadyClaimed: false, reward, balance: coins + reward, winningStake };
   });
   return result;
+});
+
+
+exports.bootstrapAdmin = onCall(async (request) => {
+  const uid = requireUser(request);
+  const email = String((request.auth.token && request.auth.token.email) || "").toLowerCase();
+  if (email !== "nexzoratecnology@gmail.com" || request.auth.token.email_verified !== true) {
+    throw new HttpsError("permission-denied", "Verified business admin email required.");
+  }
+  await getAuth().setCustomUserClaims(uid, { ...(request.auth.token || {}), admin: true });
+  return { success: true, message: "Admin access enabled. Sign out and sign in again." };
 });
 
 exports.adminAdjustCoins = onCall(async (request) => {
