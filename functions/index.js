@@ -114,28 +114,27 @@ exports.placeBets = onCall(async (request) => {
 
   const roundRef = db.doc("game/current");
   const userRef = db.doc("users/" + uid);
-  const betRef = db.doc("roundBets/" + uid + "_" + requestId);
   const result = await db.runTransaction(async (tx) => {
-    const [roundSnap, userSnap, betSnap] = await Promise.all([
-      tx.get(roundRef), tx.get(userRef), tx.get(betRef)
-    ]);
-    if (betSnap.exists) return { alreadyPlaced: true, total: betSnap.data().total };
+    const [roundSnap, userSnap] = await Promise.all([tx.get(roundRef), tx.get(userRef)]);
     if (!roundSnap.exists || roundSnap.data().phase !== "betting" ||
         Date.now() >= roundSnap.data().endsAt) {
       throw new HttpsError("failed-precondition", "Betting is closed for this round.");
     }
     if (!userSnap.exists) throw new HttpsError("failed-precondition", "Player wallet is not ready.");
+    const round = roundSnap.data();
+    const betRef = db.doc("roundBets/" + round.roundId + "_" + uid);
+    const betSnap = await tx.get(betRef);
+    if (betSnap.exists) return { alreadyPlaced: true, total: betSnap.data().total };
     const coins = Number(userSnap.data().coins || 0);
     if (!Number.isSafeInteger(coins) || coins < total) {
       throw new HttpsError("failed-precondition", "Not enough Coins.");
     }
-    const round = roundSnap.data();
     tx.update(userRef, { coins: coins - total, updatedAt: FieldValue.serverTimestamp() });
     tx.create(betRef, {
       uid, roundId: round.roundId, roundNumber: round.roundNumber,
       requestId, bets: normalized, total, createdAt: FieldValue.serverTimestamp()
     });
-    tx.create(db.doc("coinTransactions/bet_" + uid + "_" + requestId), {
+    tx.create(db.doc("coinTransactions/bet_" + round.roundId + "_" + uid), {
       uid, type: "bet", amount: -total, balanceAfter: coins - total,
       roundId: round.roundId, requestId, createdAt: FieldValue.serverTimestamp()
     });
