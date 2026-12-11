@@ -202,7 +202,7 @@ exports.bootstrapAdmin = onCall(async (request) => {
   if (email !== "nexzoratecnology@gmail.com" || request.auth.token.email_verified !== true) {
     throw new HttpsError("permission-denied", "Verified business admin email required.");
   }
-  await getAuth().setCustomUserClaims(uid, { ...(request.auth.token || {}), admin: true });
+  await getAuth().setCustomUserClaims(uid, { admin: true });
   return { success: true, message: "Admin access enabled. Sign out and sign in again." };
 });
 
