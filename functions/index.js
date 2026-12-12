@@ -54,12 +54,24 @@ exports.getRoundState = onCall(async (request) => {
     } else if (data.phase === "selection" && data.winnerIndex !== null) {
       data = { ...data, phase: "winner", winnerAt: now, winnerUntil: now + WINNER_SECONDS * 1000, updatedAt: FieldValue.serverTimestamp() };
       tx.set(ref, data);
+      tx.set(db.doc("roundResults/" + data.roundId), {
+        roundId: data.roundId, roundNumber: data.roundNumber,
+        winnerIndex: data.winnerIndex, winnerAt: now,
+        winnerSelectedBy: data.winnerSelectedBy || null,
+        createdAt: FieldValue.serverTimestamp()
+      });
     } else if (data.phase === "selection" && now >= data.selectionEndsAt) {
       data = { ...data, phase: "admin_required", updatedAt: FieldValue.serverTimestamp() };
       tx.set(ref, data);
     } else if (data.phase === "admin_required" && data.winnerIndex !== null) {
       data = { ...data, phase: "winner", winnerAt: now, winnerUntil: now + WINNER_SECONDS * 1000, updatedAt: FieldValue.serverTimestamp() };
       tx.set(ref, data);
+      tx.set(db.doc("roundResults/" + data.roundId), {
+        roundId: data.roundId, roundNumber: data.roundNumber,
+        winnerIndex: data.winnerIndex, winnerAt: now,
+        winnerSelectedBy: data.winnerSelectedBy || null,
+        createdAt: FieldValue.serverTimestamp()
+      });
     } else if (data.phase === "winner" && now >= data.winnerUntil) {
       const nextNumber = Number(data.roundNumber || 1) + 1;
       data = {
@@ -153,18 +165,17 @@ exports.claimRoundReward = onCall(async (request) => {
   if (!/^NX-[0-9]{6}$/.test(roundId)) {
     throw new HttpsError("invalid-argument", "Invalid round ID.");
   }
-  const roundRef = db.doc("game/current");
+  const resultRef = db.doc("roundResults/" + roundId);
   const betQuery = db.collection("roundBets").where("uid", "==", uid).where("roundId", "==", roundId).limit(1);
   const userRef = db.doc("users/" + uid);
   const claimRef = db.doc("roundClaims/" + roundId + "_" + uid);
   const result = await db.runTransaction(async (tx) => {
-    const [roundSnap, betQuerySnap, userSnap, claimSnap] = await Promise.all([
-      tx.get(roundRef), tx.get(betQuery), tx.get(userRef), tx.get(claimRef)
+    const [resultSnap, betQuerySnap, userSnap, claimSnap] = await Promise.all([
+      tx.get(resultRef), tx.get(betQuery), tx.get(userRef), tx.get(claimRef)
     ]);
     if (claimSnap.exists) return { alreadyClaimed: true, reward: claimSnap.data().reward || 0 };
-    if (!roundSnap.exists || roundSnap.data().roundId !== roundId ||
-        roundSnap.data().phase !== "winner") {
-      throw new HttpsError("failed-precondition", "Round result is not available.");
+    if (!resultSnap.exists) {
+      throw new HttpsError("failed-precondition", "Round result is not available yet.");
     }
     if (!userSnap.exists) throw new HttpsError("failed-precondition", "Player wallet not found.");
     const betSnap = betQuerySnap.docs[0];
@@ -173,7 +184,7 @@ exports.claimRoundReward = onCall(async (request) => {
       return { alreadyClaimed: false, reward: 0, balance: Number(userSnap.data().coins || 0) };
     }
     const bet = betSnap.data();
-    const winningStake = (bet.bets || []).filter(x => x.houseIndex === roundSnap.data().winnerIndex)
+    const winningStake = (bet.bets || []).filter(x => x.houseIndex === resultSnap.data().winnerIndex)
       .reduce((sum, x) => sum + x.amount, 0);
     const reward = winningStake * 10;
     const coins = Number(userSnap.data().coins || 0);
@@ -182,14 +193,14 @@ exports.claimRoundReward = onCall(async (request) => {
     }
     tx.create(claimRef, {
       uid, roundId, reward, winningStake,
-      winnerIndex: roundSnap.data().winnerIndex,
+      winnerIndex: resultSnap.data().winnerIndex,
       createdAt: FieldValue.serverTimestamp()
     });
     if (reward > 0) {
       tx.update(userRef, { coins: coins + reward, updatedAt: FieldValue.serverTimestamp() });
       tx.create(db.doc("coinTransactions/win_" + roundId + "_" + uid), {
         uid, type: "win", amount: reward, balanceAfter: coins + reward,
-        roundId, winnerIndex: roundSnap.data().winnerIndex,
+        roundId, winnerIndex: resultSnap.data().winnerIndex,
         createdAt: FieldValue.serverTimestamp()
       });
     }
