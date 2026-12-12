@@ -466,7 +466,7 @@ function updateRoundDisplay(state){
   if(bar)bar.style.width=(remaining/60*100)+"%";
  }else if(timer){timer.textContent="PAUSED";if(bar)bar.style.width="0%";}
  const bettingOpen=state.phase==="betting";
- document.querySelectorAll(".house").forEach(x=>{x.disabled=!bettingOpen;});
+ document.querySelectorAll("#houseGrid .house").forEach(x=>{x.disabled=!bettingOpen;});
  const done=$("confirmHouse");if(done){done.textContent="DONE · SUBMIT BET";done.disabled=!bettingOpen;}
  if(document.getElementById("modalTitle")?.textContent==="ADMIN PANEL")renderAdminPanel();
 }
