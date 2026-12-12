@@ -244,22 +244,50 @@ exports.adminAdjustCoins = onCall(async (request) => {
   const uid = String((request.data && request.data.uid) || "");
   const amount = Number(request.data && request.data.amount);
   const requestId = String((request.data && request.data.requestId) || "");
-  if (!uid || !Number.isSafeInteger(amount) || amount === 0 ||
-      Math.abs(amount) > 100000 || !/^[A-Za-z0-9_-]{12,80}$/.test(requestId)) {
-    throw new HttpsError("invalid-argument", "Invalid adjustment.");
+  if (!uid || !Number.isSafeInteger(amount) || amount <= 0 ||
+      amount > 10000 || !/^coinreq_[A-Za-z0-9_-]{12,80}$/.test(requestId)) {
+    throw new HttpsError("invalid-argument", "Invalid coin request approval.");
   }
+  const coinRequestId = requestId.slice("coinreq_".length);
   const userRef = db.doc("users/" + uid);
+  const requestRef = db.doc("coinRequests/" + coinRequestId);
   const ledgerRef = db.doc("coinTransactions/admin_" + requestId);
   const result = await db.runTransaction(async (tx) => {
-    const [userSnap, ledgerSnap] = await Promise.all([tx.get(userRef), tx.get(ledgerRef)]);
-    if (ledgerSnap.exists) return { alreadyProcessed: true };
+    const [userSnap, requestSnap, ledgerSnap] = await Promise.all([
+      tx.get(userRef), tx.get(requestRef), tx.get(ledgerRef)
+    ]);
+    if (!requestSnap.exists) {
+      throw new HttpsError("not-found", "Coin request not found.");
+    }
+    const coinRequest = requestSnap.data();
+    if (coinRequest.uid !== uid || coinRequest.amount !== amount) {
+      throw new HttpsError("failed-precondition", "Coin request details do not match.");
+    }
+    if (ledgerSnap.exists) {
+      if (coinRequest.status === "pending") {
+        tx.update(requestRef, {
+          status: "approved",
+          approvedAt: FieldValue.serverTimestamp(),
+          approvedBy: adminUid
+        });
+      }
+      return { alreadyProcessed: true };
+    }
+    if (coinRequest.status !== "pending") {
+      throw new HttpsError("failed-precondition", "Coin request is already processed.");
+    }
     if (!userSnap.exists) throw new HttpsError("not-found", "Player not found.");
     const coins = Number(userSnap.data().coins || 0);
     const next = coins + amount;
-    if (!Number.isSafeInteger(coins) || next < 0 || !Number.isSafeInteger(next)) {
-      throw new HttpsError("failed-precondition", "Balance cannot become negative.");
+    if (!Number.isSafeInteger(coins) || coins < 0 || !Number.isSafeInteger(next)) {
+      throw new HttpsError("failed-precondition", "Balance is invalid.");
     }
     tx.update(userRef, { coins: next, updatedAt: FieldValue.serverTimestamp() });
+    tx.update(requestRef, {
+      status: "approved",
+      approvedAt: FieldValue.serverTimestamp(),
+      approvedBy: adminUid
+    });
     tx.create(ledgerRef, {
       uid, adminUid, type: "admin_adjustment", amount,
       balanceAfter: next, requestId, createdAt: FieldValue.serverTimestamp()
