@@ -3,7 +3,6 @@ const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
-const { randomInt, randomUUID } = require("node:crypto");
 
 initializeApp();
 const db = getFirestore();
@@ -37,7 +36,10 @@ exports.getRoundState = onCall(async (request) => {
         phase: "betting",
         startsAt: now,
         endsAt: now + ROUND_SECONDS * 1000,
+        selectionStartsAt: null,
+        selectionEndsAt: null,
         winnerIndex: null,
+        winnerSelectedAt: null,
         winnerAt: null,
         winnerUntil: null,
         updatedAt: FieldValue.serverTimestamp()
@@ -46,27 +48,25 @@ exports.getRoundState = onCall(async (request) => {
       return data;
     }
     let data = snap.data();
-    if (data.phase === "betting" && data.winnerIndex !== null && now >= data.endsAt) {
-      data = {
-        ...data,
-        phase: "winner",
-        winnerIndex: data.winnerIndex,
-        winnerAt: now,
-        winnerUntil: now + WINNER_SECONDS * 1000,
-        updatedAt: FieldValue.serverTimestamp()
-      };
+    if (data.phase === "betting" && now >= data.endsAt) {
+      data = { ...data, phase: "selection", selectionStartsAt: now, selectionEndsAt: now + ROUND_SECONDS * 1000, updatedAt: FieldValue.serverTimestamp() };
+      tx.set(ref, data);
+    } else if (data.phase === "selection" && data.winnerIndex !== null) {
+      data = { ...data, phase: "winner", winnerAt: now, winnerUntil: now + WINNER_SECONDS * 1000, updatedAt: FieldValue.serverTimestamp() };
+      tx.set(ref, data);
+    } else if (data.phase === "selection" && now >= data.selectionEndsAt) {
+      data = { ...data, phase: "admin_required", updatedAt: FieldValue.serverTimestamp() };
+      tx.set(ref, data);
+    } else if (data.phase === "admin_required" && data.winnerIndex !== null) {
+      data = { ...data, phase: "winner", winnerAt: now, winnerUntil: now + WINNER_SECONDS * 1000, updatedAt: FieldValue.serverTimestamp() };
       tx.set(ref, data);
     } else if (data.phase === "winner" && now >= data.winnerUntil) {
       const nextNumber = Number(data.roundNumber || 1) + 1;
       data = {
-        roundNumber: nextNumber,
-        roundId: roundCode(nextNumber),
-        phase: "betting",
-        startsAt: now,
-        endsAt: now + ROUND_SECONDS * 1000,
-        winnerIndex: null,
-        winnerAt: null,
-        winnerUntil: null,
+        roundNumber: nextNumber, roundId: roundCode(nextNumber), phase: "betting",
+        startsAt: now, endsAt: now + ROUND_SECONDS * 1000,
+        selectionStartsAt: null, selectionEndsAt: null, winnerIndex: null,
+        winnerSelectedAt: null, winnerAt: null, winnerUntil: null,
         updatedAt: FieldValue.serverTimestamp()
       };
       tx.set(ref, data);
@@ -79,7 +79,10 @@ exports.getRoundState = onCall(async (request) => {
     phase: result.phase,
     startsAt: result.startsAt,
     endsAt: result.endsAt,
+    selectionStartsAt: result.selectionStartsAt,
+    selectionEndsAt: result.selectionEndsAt,
     winnerIndex: result.winnerIndex,
+    winnerSelectedAt: result.winnerSelectedAt,
     winnerAt: result.winnerAt,
     winnerUntil: result.winnerUntil
   };
@@ -131,9 +134,6 @@ exports.placeBets = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Not enough Coins.");
     }
     tx.update(userRef, { coins: coins - total, updatedAt: FieldValue.serverTimestamp() });
-    if (!round.winnerLockedAt) {
-      tx.update(roundRef, { winnerLockedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-    }
     tx.create(betRef, {
       uid, roundId: round.roundId, roundNumber: round.roundNumber,
       requestId, bets: normalized, total, createdAt: FieldValue.serverTimestamp()
@@ -211,37 +211,18 @@ exports.bootstrapAdmin = onCall(async (request) => {
 
 exports.adminSetWinningHouse = onCall(async (request) => {
   requireUser(request);
-  if (request.auth.token.admin !== true) {
-    throw new HttpsError("permission-denied", "Admin permission required.");
-  }
+  if (request.auth.token.admin !== true) throw new HttpsError("permission-denied", "Admin permission required.");
   const houseIndex = Number(request.data && request.data.houseIndex);
-  if (!Number.isInteger(houseIndex) || houseIndex < 0 || houseIndex >= HOUSE_COUNT) {
-    throw new HttpsError("invalid-argument", "Choose a valid house (0 to 12).");
-  }
+  if (!Number.isInteger(houseIndex) || houseIndex < 0 || houseIndex >= HOUSE_COUNT) throw new HttpsError("invalid-argument", "Choose a valid house (0 to 12).");
   const roundRef = db.doc("game/current");
-  const result = await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const roundSnap = await tx.get(roundRef);
-    if (!roundSnap.exists || roundSnap.data().phase !== "betting") {
-      throw new HttpsError("failed-precondition", "No open betting round.");
-    }
+    if (!roundSnap.exists || !["selection", "admin_required"].includes(roundSnap.data().phase)) throw new HttpsError("failed-precondition", "Winner can only be selected after betting closes.");
     const round = roundSnap.data();
-    if (round.winnerLockedAt || round.winnerIndex !== null) {
-      throw new HttpsError("failed-precondition", "Winning House is already locked for this round.");
-    }
-    const betsQuery = db.collection("roundBets").where("roundId", "==", round.roundId).limit(1);
-    const betsSnap = await tx.get(betsQuery);
-    if (!betsSnap.empty) {
-      throw new HttpsError("failed-precondition", "A bet already exists; selection is locked.");
-    }
-    tx.update(roundRef, {
-      winnerIndex: houseIndex,
-      winnerSelectedBy: request.auth.uid,
-      winnerSelectedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
-    });
+    if (round.winnerIndex !== null) throw new HttpsError("failed-precondition", "Winning House is already locked for this round.");
+    tx.update(roundRef, { winnerIndex: houseIndex, winnerSelectedBy: request.auth.uid, winnerSelectedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     return { success: true, roundId: round.roundId, winnerIndex: houseIndex };
   });
-  return result;
 });
 
 exports.adminAdjustCoins = onCall(async (request) => {
