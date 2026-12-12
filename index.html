@@ -542,7 +542,7 @@ function renderAdminPanel(){
 async function renderAdminCoinRequests(){
  const root=document.getElementById("adminCoinRequests");if(!root||!currentIsAdmin)return;
  try{
-  const snap=await getDocs(query(collection(db,"coinRequests"),where("status","==","pending"),orderBy("createdAt","desc"),limit(50)));
+  const snap=await getDocs(query(collection(db,"coinRequests"),where("status","==","pending"),limit(50)));
   root.innerHTML=snap.empty?'<p class="page-note">No pending coin requests.</p>':snap.docs.map(d=>{const x=d.data();return '<div class="page-row"><span class="page-rank">✦</span><b>'+(String(x.playerName||"Player").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])))+'</b><strong>'+Number(x.amount||0).toLocaleString("en-IN")+' Coins</strong><button type="button" data-open-coin-chat="'+d.id+'">OPEN CHAT</button><button type="button" data-approve-coin-request="'+d.id+'">APPROVE + CREDIT</button></div>';}).join("");
  }catch(error){root.textContent="Requests load nahi hui: "+(error?.message||"");}
 }
