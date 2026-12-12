@@ -414,7 +414,7 @@ document.addEventListener("click",async e=>{
   toast("Coin credit abhi admin approval ke baad hi hoga");
  }
 });
-async function submitBetSlip(){
+async async function submitBetSlip(){
  if(!currentUser){toast("Pehle Profile se login karo");return;}
  if(!currentRound||currentRound.phase!=="betting"){toast("Abhi betting open nahi hai");return;}
  const bets=Object.entries(houseBets).map(([houseIndex,amount])=>({houseIndex:Number(houseIndex),amount:Number(amount)}));
@@ -517,7 +517,7 @@ document.addEventListener("click",async e=>{
 let featuredHouseIndex=0;
 let featuredHouseIndex=0;
 function rotateFeaturedHouse(){
- if(revealingWinner)return;
+ if(currentRound?.phase==="winner")return;
  const featured=$("featured");
  featured.classList.add("crest-changing");
  featured.innerHTML=artSVG(featuredHouseIndex);
