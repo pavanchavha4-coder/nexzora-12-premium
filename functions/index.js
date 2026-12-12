@@ -46,11 +46,11 @@ exports.getRoundState = onCall(async (request) => {
       return data;
     }
     let data = snap.data();
-    if (data.phase === "betting" && now >= data.endsAt) {
+    if (data.phase === "betting" && data.winnerIndex !== null && now >= data.endsAt) {
       data = {
         ...data,
         phase: "winner",
-        winnerIndex: randomInt(0, HOUSE_COUNT),
+        winnerIndex: data.winnerIndex,
         winnerAt: now,
         winnerUntil: now + WINNER_SECONDS * 1000,
         updatedAt: FieldValue.serverTimestamp()
@@ -131,6 +131,9 @@ exports.placeBets = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Not enough Coins.");
     }
     tx.update(userRef, { coins: coins - total, updatedAt: FieldValue.serverTimestamp() });
+    if (!round.winnerLockedAt) {
+      tx.update(roundRef, { winnerLockedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    }
     tx.create(betRef, {
       uid, roundId: round.roundId, roundNumber: round.roundNumber,
       requestId, bets: normalized, total, createdAt: FieldValue.serverTimestamp()
@@ -204,6 +207,41 @@ exports.bootstrapAdmin = onCall(async (request) => {
   }
   await getAuth().setCustomUserClaims(uid, { admin: true });
   return { success: true, message: "Admin access enabled. Sign out and sign in again." };
+});
+
+exports.adminSetWinningHouse = onCall(async (request) => {
+  requireUser(request);
+  if (request.auth.token.admin !== true) {
+    throw new HttpsError("permission-denied", "Admin permission required.");
+  }
+  const houseIndex = Number(request.data && request.data.houseIndex);
+  if (!Number.isInteger(houseIndex) || houseIndex < 0 || houseIndex >= HOUSE_COUNT) {
+    throw new HttpsError("invalid-argument", "Choose a valid house (0 to 12).");
+  }
+  const roundRef = db.doc("game/current");
+  const result = await db.runTransaction(async (tx) => {
+    const roundSnap = await tx.get(roundRef);
+    if (!roundSnap.exists || roundSnap.data().phase !== "betting") {
+      throw new HttpsError("failed-precondition", "No open betting round.");
+    }
+    const round = roundSnap.data();
+    if (round.winnerLockedAt || round.winnerIndex !== null) {
+      throw new HttpsError("failed-precondition", "Winning House is already locked for this round.");
+    }
+    const betsQuery = db.collection("roundBets").where("roundId", "==", round.roundId).limit(1);
+    const betsSnap = await tx.get(betsQuery);
+    if (!betsSnap.empty) {
+      throw new HttpsError("failed-precondition", "A bet already exists; selection is locked.");
+    }
+    tx.update(roundRef, {
+      winnerIndex: houseIndex,
+      winnerSelectedBy: request.auth.uid,
+      winnerSelectedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { success: true, roundId: round.roundId, winnerIndex: houseIndex };
+  });
+  return result;
 });
 
 exports.adminAdjustCoins = onCall(async (request) => {
