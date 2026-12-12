@@ -389,21 +389,22 @@ function renderWallet(){
  if(h)h.innerHTML=walletTransactions.length?walletTransactions.slice(0,8).map(t=>'<div class="page-row"><span class="page-rank">＋</span><b>'+t.label+'</b><strong>+'+t.amount.toLocaleString("en-IN")+'</strong></div>').join(""):'<p class="page-note">Abhi tak koi coin transaction nahi hai.</p>';
  const top=document.getElementById("coins");if(top)top.textContent=playerCoins.toLocaleString("en-IN");
 }
-let activeCoinRequestId=null;
+let activeCoinRequestId=null,coinChatUnsubscribe=null;
 async function openCoinChat(requestId,isAdmin=false){
  activeCoinRequestId=requestId;
+ if(coinChatUnsubscribe){coinChatUnsubscribe();coinChatUnsubscribe=null;}
  const host=document.getElementById(isAdmin?"adminCoinChat":"playerCoinChat");if(!host)return;
  host.hidden=false;host.innerHTML='<div class="coin-chat-head">REQUEST CHAT · '+requestId.slice(0,9)+'</div><div class="coin-chat-messages" id="coinChatMessages">Loading messages...</div><div class="coin-chat-compose"><input id="coinChatInput" maxlength="500" placeholder="Type a message"><button type="button" id="coinChatSend" data-chat-send="'+requestId+'">SEND</button></div>';
- await loadCoinChatMessages(requestId,isAdmin);
+ loadCoinChatMessages(requestId,isAdmin);
 }
-async function loadCoinChatMessages(requestId,isAdmin=false){
+function loadCoinChatMessages(requestId,isAdmin=false){
  const host=document.getElementById(isAdmin?"adminCoinChat":"playerCoinChat");if(!host)return;
  const box=host.querySelector("#coinChatMessages");if(!box)return;
- try{
-  const snap=await getDocs(query(collection(db,"coinRequests",requestId,"messages"),orderBy("createdAt","asc"),limit(100)));
+ const messagesQuery=query(collection(db,"coinRequests",requestId,"messages"),orderBy("createdAt","asc"),limit(100));
+ coinChatUnsubscribe=onSnapshot(messagesQuery,(snap)=>{
   box.innerHTML=snap.empty?'<p class="page-note">Chat shuru karein. Admin yahan reply karega.</p>':snap.docs.map(d=>{const m=d.data();const mine=m.uid===currentUser?.uid;return '<div class="coin-chat-bubble '+(mine?'mine':'')+'"><b>'+(m.senderRole==="admin"?"ADMIN":"PLAYER")+'</b><p>'+String(m.text||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p></div>';}).join("");
   box.scrollTop=box.scrollHeight;
- }catch(error){box.textContent="Chat load nahi hui: "+(error?.message||"");}
+ },error=>{box.textContent="Chat load nahi hui: "+(error?.message||"");});
 }
 async function sendCoinChatMessage(requestId,isAdmin=false){
  const host=document.getElementById(isAdmin?"adminCoinChat":"playerCoinChat");const input=host?.querySelector("#coinChatInput");const textValue=(input?.value||"").trim();
@@ -411,7 +412,7 @@ async function sendCoinChatMessage(requestId,isAdmin=false){
  const btn=host.querySelector("#coinChatSend");btn.disabled=true;
  try{
   await addDoc(collection(db,"coinRequests",requestId,"messages"),{uid:currentUser.uid,senderRole:isAdmin?"admin":"player",text:textValue,createdAt:serverTimestamp()});
-  input.value="";await loadCoinChatMessages(requestId,isAdmin);
+  input.value="";
  }catch(error){toast("Message send nahi hua: "+(error?.message||""));}
  finally{btn.disabled=false;}
 }
