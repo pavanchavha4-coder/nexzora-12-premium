@@ -21,12 +21,30 @@ service cloud.firestore {
     match /coinRequests/{requestId} {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.amount in [20, 50, 100, 500]
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 20 && request.resource.data.amount <= 10000
         && request.resource.data.status == 'pending'
-        && request.resource.data.keys().hasOnly(['uid', 'amount', 'status', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['uid', 'amount', 'status', 'playerName', 'createdAt']);
       allow read: if signedIn()
         && (resource.data.uid == request.auth.uid || isAdmin());
       allow update, delete: if isAdmin();
+
+      match /messages/{messageId} {
+        function parentRequest() {
+          return get(/databases/$(database)/documents/coinRequests/$(requestId)).data;
+        }
+        allow read: if signedIn()
+          && (parentRequest().uid == request.auth.uid || isAdmin());
+        allow create: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.keys().hasOnly(['uid', 'senderRole', 'text', 'createdAt'])
+          && ((parentRequest().uid == request.auth.uid && request.resource.data.senderRole == 'player')
+            || (isAdmin() && request.resource.data.senderRole == 'admin'));
+        allow update, delete: if false;
+      }
     }
 
     match /game/{gameId} {
