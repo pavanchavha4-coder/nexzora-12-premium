@@ -179,7 +179,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp, getDocs, query, where, orderBy, limit, updateDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyCBXizGFOWxL8CWPH8wYJ6fbpaT0vGFzQk",
   authDomain: "nexzora-10x.firebaseapp.com",
@@ -191,12 +191,18 @@ const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
-const functions = getFunctions(firebaseApp, "asia-south1");
-const callGetRoundState = httpsCallable(functions, "getRoundState");
-const callPlaceBets = httpsCallable(functions, "placeBets");
-const callClaimRoundReward = httpsCallable(functions, "claimRoundReward");
-const callAdminSetWinningHouse = httpsCallable(functions, "adminSetWinningHouse");
-const callBootstrapAdmin = httpsCallable(functions, "bootstrapAdmin");
+const API_BASE = "https://vritra-10x-api.pavanchavha4.workers.dev";
+async function apiCall(endpoint,data={}){
+ const user=auth.currentUser;if(!user)throw new Error("Pehle login karo");
+ const idToken=await user.getIdToken();
+ const response=await fetch(API_BASE+"/"+endpoint,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+idToken},body:JSON.stringify(data)});
+ const result=await response.json();if(!response.ok)throw new Error(result.error||"Backend request failed");return {data:result};
+}
+const callGetRoundState = ()=>apiCall("getRoundState");
+const callPlaceBets = data=>apiCall("placeBets",data);
+const callClaimRoundReward = data=>apiCall("claimRoundReward",data);
+const callAdminSetWinningHouse = data=>apiCall("adminSetWinningHouse",data);
+const callBootstrapAdmin = ()=>apiCall("bootstrapAdmin");
 auth.languageCode = "en";
 let currentUser = null;
 let currentIsAdmin = false;
@@ -300,7 +306,7 @@ onAuthStateChanged(auth,async(user)=>{
   currentIsAdmin=false;
   if(user){
     try{await ensurePlayerDocument(user);}catch(error){console.error("Player profile sync failed:",error);}
-    try{const token=await user.getIdTokenResult(true);currentIsAdmin=token.claims.admin===true;}catch(error){console.error("Admin claim check failed:",error);}
+    currentIsAdmin=user.email==="nexzoratecnology@gmail.com"&&user.emailVerified===true;
   }
   watchPlayerBalance(user);
   if(document.getElementById("modalTitle")?.textContent==="PROFILE")renderAuthPanel();
@@ -443,7 +449,7 @@ document.addEventListener("click",async e=>{
    const snap=await getDoc(doc(db,"coinRequests",id));if(!snap.exists())throw new Error("Request not found");
    const data=snap.data();if(data.status!=="pending")throw new Error("Request already processed");
    const requestId="coinreq_"+id.replace(/[^A-Za-z0-9_-]/g,"");
-   await httpsCallable(functions,"adminAdjustCoins")({uid:data.uid,amount:data.amount,requestId});
+   await apiCall("adminAdjustCoins",{uid:data.uid,amount:data.amount,requestId});
    await updateDoc(doc(db,"coinRequests",id),{status:"approved",approvedAt:serverTimestamp(),approvedBy:currentUser.uid});
    toast(data.amount+" Coins credited to player");await renderAdminCoinRequests();
   }catch(error){toast(error?.message||"Approval failed");approve.disabled=false;}
@@ -550,7 +556,7 @@ async function renderAdminCoinRequests(){
 document.addEventListener("click",async e=>{
  if(e.target.closest("#activateVritraAdmin")){
   const button=e.target.closest("#activateVritraAdmin");button.disabled=true;
-  try{await callBootstrapAdmin();await currentUser.getIdToken(true);const token=await currentUser.getIdTokenResult();currentIsAdmin=token.claims.admin===true;renderAdminPanel();toast("Admin access activated");}
+  try{await callBootstrapAdmin();currentIsAdmin=currentUser.email==="nexzoratecnology@gmail.com"&&currentUser.emailVerified===true;renderAdminPanel();toast("Admin access activated");}
   catch(error){toast(error?.message||"Admin activation failed");button.disabled=false;}
  }
  const house=e.target.closest("[data-admin-house]");
