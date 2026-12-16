@@ -44,9 +44,9 @@ async function verifyIdToken(request) {
   const payload=JSON.parse(new TextDecoder().decode(fromB64u(parts[1])));
   const now=Math.floor(Date.now()/1000);
   if(header.alg!=="RS256" || payload.aud!==PROJECT || payload.iss!==`https://securetoken.google.com/${PROJECT}` || !payload.sub || payload.exp<now || payload.iat>now+60) throw new Error("Login token expired or invalid");
-  const certRes=await fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/publicKeys");
-  const certs=await certRes.json(), pem=certs[header.kid]; if(!pem) throw new Error("Login certificate unavailable");
-  const key=await crypto.subtle.importKey("spki",pemBytes(pem),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const certRes=await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  const jwks=await certRes.json(), jwk=(jwks.keys||[]).find(k=>k.kid===header.kid); if(!jwk) throw new Error("Login certificate unavailable");
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
   const ok=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,fromB64u(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
   if(!ok) throw new Error("Login token signature invalid");
   return {uid:payload.sub,email:(payload.email||"").toLowerCase(),email_verified:payload.email_verified===true,admin:payload.admin===true};
@@ -66,7 +66,7 @@ function val(v) {
 function obj(fields={}) { const out={}; for(const [k,v] of Object.entries(fields))out[k]=val(v); return out; }
 function fv(v) {
   if(v===null)return {nullValue:null};
-  if(typeof v==="string")return {stringValue:v};
+  if(typeof v==="string")return /^\\d{4}-\\d{2}-\\d{2}T/.test(v)?{timestampValue:v}:{stringValue:v};
   if(typeof v==="boolean")return {booleanValue:v};
   if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
   if(Array.isArray(v))return {arrayValue:{values:v.map(fv)}};
@@ -131,7 +131,7 @@ async function route(request,env) {
       const betPath="roundBets/"+round.data.roundId+"_"+user.uid,bet=await getDoc(access,betPath);
       if(bet)return json({alreadyPlaced:true,total:bet.data.total});
       const coins=Number(wallet.data.coins||0);if(!Number.isSafeInteger(coins)||coins<total)return err("Not enough Coins",409);
-      const tx=[updateWrite("users/"+user.uid,{...wallet.data,coins:coins-total},wallet.updateTime),createWrite(betPath,{uid:user.uid,roundId:round.data.roundId,roundNumber:round.data.roundNumber,requestId,bets:normalized,total}),createWrite("coinTransactions/bet_"+round.data.roundId+"_"+user.uid,{uid:user.uid,type:"bet",amount:-total,balanceAfter:coins-total,roundId:round.data.roundId,requestId})];
+      const tx=[updateWrite("game/current",round.data,round.updateTime),updateWrite("users/"+user.uid,{...wallet.data,coins:coins-total},wallet.updateTime),createWrite(betPath,{uid:user.uid,roundId:round.data.roundId,roundNumber:round.data.roundNumber,requestId,bets:normalized,total,createdAt:new Date().toISOString()}),createWrite("coinTransactions/bet_"+round.data.roundId+"_"+user.uid,{uid:user.uid,type:"bet",amount:-total,balanceAfter:coins-total,roundId:round.data.roundId,requestId,createdAt:new Date().toISOString()})];
       try{await commit(access,tx);}catch(e){return err(e.message,409);}
       return json({alreadyPlaced:false,total,balance:coins-total,roundId:round.data.roundId});
     }
@@ -142,8 +142,8 @@ async function route(request,env) {
       if(!result||!wallet)return err("Round result or wallet unavailable",409);
       const stake=bet?(bet.data.bets||[]).filter(x=>x.houseIndex===result.data.winnerIndex).reduce((s,x)=>s+x.amount,0):0;
       const reward=stake*10,coins=Number(wallet.data.coins||0);
-      const writes=[createWrite("roundClaims/"+roundId+"_"+user.uid,{uid:user.uid,roundId,reward,winningStake:stake,winnerIndex:result.data.winnerIndex})];
-      if(reward>0){writes.push(updateWrite("users/"+user.uid,{...wallet.data,coins:coins+reward},wallet.updateTime));writes.push(createWrite("coinTransactions/win_"+roundId+"_"+user.uid,{uid:user.uid,type:"win",amount:reward,balanceAfter:coins+reward,roundId,winnerIndex:result.data.winnerIndex}));}
+      const writes=[createWrite("roundClaims/"+roundId+"_"+user.uid,{uid:user.uid,roundId,reward,winningStake:stake,winnerIndex:result.data.winnerIndex,createdAt:new Date().toISOString()})];
+      if(reward>0){writes.push(updateWrite("users/"+user.uid,{...wallet.data,coins:coins+reward},wallet.updateTime));writes.push(createWrite("coinTransactions/win_"+roundId+"_"+user.uid,{uid:user.uid,type:"win",amount:reward,balanceAfter:coins+reward,roundId,winnerIndex:result.data.winnerIndex,createdAt:new Date().toISOString()}));}
       try{await commit(access,writes);}catch(e){const again=await getDoc(access,"roundClaims/"+roundId+"_"+user.uid);if(again)return json({alreadyClaimed:true,reward:again.data.reward||0});return err(e.message,409);}
       return json({alreadyClaimed:false,reward,balance:coins+reward,winningStake:stake});
     }
@@ -161,7 +161,7 @@ async function route(request,env) {
       if(ledger)return json({alreadyProcessed:true});
       if(req.data.status!=="pending"||!wallet)return err("Request already processed or player missing",409);
       const balance=Number(wallet.data.coins||0)+amount;if(!Number.isSafeInteger(balance))return err("Balance invalid");
-      const writes=[updateWrite("users/"+uid,{...wallet.data,coins:balance},wallet.updateTime),updateWrite("coinRequests/"+id,{...req.data,status:"approved",approvedAt:new Date().toISOString(),approvedBy:user.uid},req.updateTime),createWrite("coinTransactions/admin_"+requestId,{uid,adminUid:user.uid,type:"admin_adjustment",amount,balanceAfter:balance,requestId})];
+      const writes=[updateWrite("users/"+uid,{...wallet.data,coins:balance},wallet.updateTime),updateWrite("coinRequests/"+id,{...req.data,status:"approved",approvedAt:new Date().toISOString(),approvedBy:user.uid},req.updateTime),createWrite("coinTransactions/admin_"+requestId,{uid,adminUid:user.uid,type:"admin_adjustment",amount,balanceAfter:balance,requestId,createdAt:new Date().toISOString()})];
       try{await commit(access,writes);}catch(e){const l=await getDoc(access,"coinTransactions/admin_"+requestId);if(l)return json({alreadyProcessed:true});return err(e.message,409);}
       return json({alreadyProcessed:false,balance});
     }
