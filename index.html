@@ -177,7 +177,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 <div class="toast" id="toast"></div><div class="modalbg" id="modal"><div class="modal"><div class="modal-top"><button type="button" id="modalHome" class="home-shortcut">⌂ HOME</button></div><div id="modalArt" class="modalart"></div><h2 id="modalTitle">VRITRA 10X</h2><div id="modalText"></div><button class="secondary" id="close">Close</button><button id="okay">Got it</button></div></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, sendEmailVerification } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp, getDocs, query, where, orderBy, limit, updateDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -244,7 +244,7 @@ function setAuthNotice(message, isError=false) {
 function renderAuthPanel() {
   const host=document.getElementById("authPanel"); if(!host)return;
   if(currentUser){
-    host.innerHTML='<div class="auth-card"><div class="auth-status">● ACCOUNT CONNECTED</div><h3 id="authUserName">PLAYER</h3><p id="authUserDetail"></p><p class="page-note">AVAILABLE VIRTUAL COINS: <b id="profileCoins">0</b></p><p class="page-note">Yeh sirf virtual game credits hain; inki cash value ya withdrawal nahi hai.</p><button type="button" id="authSignOut">LOG OUT</button></div>';
+    host.innerHTML='<div class="auth-card"><div class="auth-status">● ACCOUNT CONNECTED</div><h3 id="authUserName">PLAYER</h3><p id="authUserDetail"></p>'+(currentUser.email==="nexzoratecnology@gmail.com"&&!currentUser.emailVerified?'<p class="page-note">Admin email verify nahi hua hai. Neeche tap karke verification email bhejo.</p><button type="button" id="authResendVerification">RESEND VERIFICATION EMAIL</button><p id="authNotice" class="auth-notice" aria-live="polite"></p>':'')+'<p class="page-note">AVAILABLE VIRTUAL COINS: <b id="profileCoins">0</b></p><p class="page-note">Yeh sirf virtual game credits hain; inki cash value ya withdrawal nahi hai.</p><button type="button" id="authSignOut">LOG OUT</button></div>';
     document.getElementById("authUserName").textContent=currentUser.displayName||"ROYAL PLAYER";
     document.getElementById("authUserDetail").textContent=currentUser.email||currentUser.phoneNumber||"Verified player account";
     const balance=document.getElementById("profileCoins");if(balance)balance.textContent=playerCoins.toLocaleString("en-IN");
@@ -283,6 +283,9 @@ document.addEventListener("click",async(event)=>{
   } else if(id==="authVerifyOtp"){
     if(!phoneConfirmation){setAuthNotice("Pehle OTP bhejo.",true);return;}
     try{await phoneConfirmation.confirm(document.getElementById("authOtp").value.trim());phoneConfirmation=null;}
+    catch(error){setAuthNotice(authMessage(error),true);}
+  } else if(id==="authResendVerification"){
+    try{await sendEmailVerification(currentUser);setAuthNotice("Verification email bhej diya. Gmail Inbox aur Spam check karo.");}
     catch(error){setAuthNotice(authMessage(error),true);}
   } else if(id==="authSignOut"){
     try{await signOut(auth);}catch(error){setAuthNotice(authMessage(error),true);}
