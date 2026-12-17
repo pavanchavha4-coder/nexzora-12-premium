@@ -316,8 +316,9 @@ onAuthStateChanged(auth,async(user)=>{
 
 const houses=["A","2","3","4","5","6","7","8","9","10","J","Q","K"].map((rank,i)=>[rank,"SP-"+String(i+1).padStart(2,"0")]);
 function artSVG(i){
-  const rank=houses[i][0];
-  return '<svg class="sigil house-image playing-card" viewBox="0 0 100 140" role="img" aria-label="'+rank+' of Spades"><rect x="3" y="3" width="94" height="134" rx="10" fill="#fff" stroke="#d7d7dc" stroke-width="3"/><text x="13" y="28" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="#111">'+rank+'</text><text x="50" y="91" text-anchor="middle" font-family="Arial,sans-serif" font-size="68" fill="#080808">♠</text><text x="87" y="127" text-anchor="end" font-family="Arial,sans-serif" font-size="20" font-weight="900" fill="#111" transform="rotate(180 87 119)">'+rank+'</text></svg>';
+ const rank=houses[i][0];
+ const safe=String(rank).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ return '<svg class="sigil house-image playing-card" viewBox="0 0 100 140" role="img" aria-label="'+safe+' of Spades"><defs><linearGradient id="cardGold'+i+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0bd"/><stop offset=".45" stop-color="#d9a94f"/><stop offset="1" stop-color="#8e5b20"/></linearGradient><linearGradient id="cardFace'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#282027"/><stop offset="1" stop-color="#09090c"/></linearGradient></defs><rect x="2" y="2" width="96" height="136" rx="11" fill="#07070a" stroke="url(#cardGold'+i+')" stroke-width="2.5"/><rect x="6" y="6" width="88" height="128" rx="8" fill="url(#cardFace'+i+')" stroke="#ffffff" stroke-opacity=".22"/><path d="M12 38H88M12 102H88" stroke="url(#cardGold'+i+')" stroke-opacity=".55"/><text x="14" y="29" font-family="Georgia,serif" font-size="'+(rank==="10"?17:22)+'" font-weight="900" fill="url(#cardGold'+i+')">'+safe+'</text><text x="50" y="91" text-anchor="middle" font-family="Georgia,serif" font-size="67" fill="#f7f1e6" stroke="#c99a4c" stroke-width=".7">♠</text><text x="86" y="126" text-anchor="end" font-family="Georgia,serif" font-size="'+(rank==="10"?17:22)+'" font-weight="900" fill="url(#cardGold'+i+')" transform="rotate(180 86 118)">'+safe+'</text><circle cx="50" cy="12" r="1.2" fill="#f5d58d"/><circle cx="50" cy="128" r="1.2" fill="#f5d58d"/></svg>';
 }
 let selectedHouses=new Set(),seconds=60,round=1,history=[12,10,1,11],toastTimer;const $=id=>document.getElementById(id);
 
@@ -472,16 +473,32 @@ async function submitBetSlip(){
  }catch(error){toast(error?.message||"Bet submit nahi hui");}
  finally{btn.disabled=false;}
 }
+function renderRoundClock(){
+ const state=currentRound, timer=$("timer"), bar=$("progress");
+ if(!timer||!state)return;
+ let end=null;
+ if(state.phase==="betting")end=state.endsAt;
+ else if(state.phase==="selection")end=state.selectionEndsAt;
+ else if(state.phase==="winner")end=state.winnerUntil;
+ if(end){
+  const remaining=Math.max(0,Math.ceil((Number(end)-Date.now())/1000));
+  timer.textContent="00:"+String(remaining).padStart(2,"0");
+  if(bar)bar.style.width=(remaining/60*100)+"%";
+ }else{
+  timer.textContent=state.phase==="admin_required"?"ADMIN":"SYNC";
+  if(bar)bar.style.width="0%";
+ }
+}
 function updateRoundDisplay(state){
  currentRound=state;
  const roundCode=$("roundCode"),timer=$("timer"),status=$("status"),bar=$("progress");
  if(roundCode)roundCode.textContent=state.roundId||"—";
- let end=null,start=null,label="";
- if(state.phase==="betting"){start=state.startsAt;end=state.endsAt;label="BETTING OPEN · PLACE YOUR BETS";}
- else if(state.phase==="selection"){start=state.selectionStartsAt;end=state.selectionEndsAt;label="BETTING CLOSED · ADMIN SELECTING WINNER";}
- else if(state.phase==="admin_required"){label="ADMIN ACTION REQUIRED · ROUND PAUSED";}
- else if(state.phase==="winner"){start=state.winnerAt;end=state.winnerUntil;label="WINNING HOUSE CONFIRMED";}
- else{label="WAITING FOR ROUND";}
+ let label="";
+ if(state.phase==="betting")label="BETTING OPEN · PLACE YOUR BETS";
+ else if(state.phase==="selection")label="BETTING CLOSED · ADMIN SELECTING WINNER";
+ else if(state.phase==="admin_required")label="ADMIN ACTION REQUIRED · ROUND PAUSED";
+ else if(state.phase==="winner")label="WINNING HOUSE CONFIRMED";
+ else label="WAITING FOR ROUND";
  if(state.phase==="winner"&&Number.isInteger(state.winnerIndex)){
   const wi=state.winnerIndex;
   $("winnerReveal").hidden=false;
@@ -503,11 +520,7 @@ function updateRoundDisplay(state){
   document.querySelector(".round").classList.remove("show-winner");
  }
  if(status)status.textContent=label;
- if(end&&timer){
-  const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
-  timer.textContent="00:"+String(remaining).padStart(2,"0");
-  if(bar)bar.style.width=(remaining/60*100)+"%";
- }else if(timer){timer.textContent="PAUSED";if(bar)bar.style.width="0%";}
+ renderRoundClock();
  const bettingOpen=state.phase==="betting";
  document.querySelectorAll("#houseGrid .house").forEach(x=>{x.disabled=!bettingOpen;});
  const done=$("confirmHouse");if(done){done.textContent="DONE · SUBMIT BET";done.disabled=!bettingOpen;}
@@ -523,7 +536,7 @@ async function refreshRoundState(){
 function startRoundPolling(){
  if(roundPollTimer)clearInterval(roundPollTimer);
  refreshRoundState();
- roundPollTimer=setInterval(refreshRoundState,1000);
+ roundPollTimer=setInterval(refreshRoundState,3000);
 }
 function renderAdminPanel(){
  const root=document.getElementById("adminRoundControls");if(!root)return;
@@ -578,6 +591,7 @@ rotateFeaturedHouse();
 setInterval(rotateFeaturedHouse,1400);
 // The Firebase server is the only source of truth for round timing and results.
 startRoundPolling();
+setInterval(renderRoundClock,250);
 renderHouses();renderHistory();renderWinnerHistory();updateHouseSelection();$("confirmHouse").onclick=submitBetSlip;
 </script>
 /* VRITRA 10X wallet and admin dashboard refresh */
