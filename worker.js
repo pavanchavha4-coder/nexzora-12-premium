@@ -99,6 +99,15 @@ async function route(request,env) {
   if(request.method==="OPTIONS")return json({});
   const url=new URL(request.url);
   if(request.method==="GET" && url.pathname==="/health")return json({ok:true,service:"VRITRA 10X API"});
+  if(request.method==="GET" && url.pathname==="/firebase-check"){
+    try {
+      const access = await googleAccess(env);
+      const round = await getDoc(access,"game/current");
+      return json({ok:true,firebase:"connected",round:round?.data||"Round not created"});
+    } catch(e) {
+      return json({ok:false,error:e.message||"Firebase connection failed"},500);
+    }
+  }
   if(request.method!=="POST")return err("Use POST",405);
   let user;
   try{user=await verifyIdToken(request);}catch(e){return err(e.message,401);}
