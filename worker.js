@@ -1,3 +1,4 @@
+// @ts-nocheck
 const PROJECT = "nexzora-10x";
 const ADMIN_EMAIL = "nexzoratecnology@gmail.com";
 const ROUND_SECONDS = 60, WINNER_SECONDS = 10, HOUSE_COUNT = 13;
