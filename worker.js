@@ -74,6 +74,8 @@ function fv(v) {
   return {nullValue:null};
 }
 function fields(data) { return Object.fromEntries(Object.entries(data).map(([k,v])=>[k,fv(v)])); }
+/** @typedef {{name:string, updateTime:string, data:Object<string, any>}} FirestoreDoc */
+/** @returns {Promise<FirestoreDoc|null>} */
 async function getDoc(access,path) {
   const r=await fetch(DB+"/"+path,{headers:{authorization:"Bearer "+access}});
   if(r.status===404)return null;
@@ -84,9 +86,11 @@ async function commit(access,writes) {
   const r=await fetch(DB+":commit",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},body:JSON.stringify({writes})});
   const d=await r.json(); if(!r.ok)throw new Error(d.error?.message||"Firestore transaction failed"); return d;
 }
+/** @returns {any} */
 function updateWrite(path,data,updateTime) {
   return {update:{name:DB+"/"+path,fields:fields(data)},currentDocument:{updateTime}};
 }
+/** @returns {any} */
 function createWrite(path,data) {
   return {update:{name:DB+"/"+path,fields:fields(data)},currentDocument:{exists:false}};
 }
@@ -119,7 +123,9 @@ async function route(request,env) {
       const path="game/current"; let snap=await getDoc(access,path); const now=Date.now();
       if(!snap){
         const data={roundNumber:1,roundId:code(1),phase:"betting",startsAt:now,endsAt:now+ROUND_SECONDS*1000,selectionStartsAt:null,selectionEndsAt:null,winnerIndex:null,winnerSelectedAt:null,winnerAt:null,winnerUntil:null};
-        try{await commit(access,[createWrite(path,data)]);snap={data};}catch{snap=await getDoc(access,path);}
+        try{await commit(access,[createWrite(path,data)]);}catch{}
+        snap=await getDoc(access,path);
+        if(!snap) throw new Error("Could not initialize game/current in Firestore");
       }
       let d=snap.data;
       if(d.phase==="betting"&&now>=d.endsAt){const n={...d,phase:"selection",selectionStartsAt:now,selectionEndsAt:now+ROUND_SECONDS*1000};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
@@ -151,7 +157,7 @@ async function route(request,env) {
       if(!result||!wallet)return err("Round result or wallet unavailable",409);
       const stake=bet?(bet.data.bets||[]).filter(x=>x.houseIndex===result.data.winnerIndex).reduce((s,x)=>s+x.amount,0):0;
       const reward=stake*10,coins=Number(wallet.data.coins||0);
-      const writes=[createWrite("roundClaims/"+roundId+"_"+user.uid,{uid:user.uid,roundId,reward,winningStake:stake,winnerIndex:result.data.winnerIndex,createdAt:new Date().toISOString()})];
+      /** @type {any[]} */ const writes=[createWrite("roundClaims/"+roundId+"_"+user.uid,{uid:user.uid,roundId,reward,winningStake:stake,winnerIndex:result.data.winnerIndex,createdAt:new Date().toISOString()})];
       if(reward>0){writes.push(updateWrite("users/"+user.uid,{...wallet.data,coins:coins+reward},wallet.updateTime));writes.push(createWrite("coinTransactions/win_"+roundId+"_"+user.uid,{uid:user.uid,type:"win",amount:reward,balanceAfter:coins+reward,roundId,winnerIndex:result.data.winnerIndex,createdAt:new Date().toISOString()}));}
       try{await commit(access,writes);}catch(e){const again=await getDoc(access,"roundClaims/"+roundId+"_"+user.uid);if(again)return json({alreadyClaimed:true,reward:again.data.reward||0});return err(e.message,409);}
       return json({alreadyClaimed:false,reward,balance:coins+reward,winningStake:stake});
