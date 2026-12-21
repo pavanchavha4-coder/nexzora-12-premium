@@ -124,9 +124,10 @@ async function route(request,env) {
       const path="game/current"; let snap=await getDoc(access,path); const now=Date.now();
       if(!snap){
         const data={roundNumber:1,roundId:code(1),phase:"betting",startsAt:now,endsAt:now+ROUND_SECONDS*1000,selectionStartsAt:null,selectionEndsAt:null,winnerIndex:null,winnerSelectedAt:null,winnerAt:null,winnerUntil:null};
-        try{await commit(access,[createWrite(path,data)]);}catch{}
+        let initError="";
+        try{await commit(access,[createWrite(path,data)]);}catch(e){initError=e?.message||String(e);}
         snap=await getDoc(access,path);
-        if(!snap) throw new Error("Could not initialize game/current in Firestore");
+        if(!snap) throw new Error("Could not initialize game/current in Firestore. Firestore write error: "+(initError||"No document created"));
       }
       let d=snap.data;
       if(d.phase==="betting"&&now>=d.endsAt){const n={...d,phase:"selection",selectionStartsAt:now,selectionEndsAt:now+ROUND_SECONDS*1000};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
