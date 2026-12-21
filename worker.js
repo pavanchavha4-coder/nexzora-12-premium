@@ -235,6 +235,54 @@ async function route(request,env) {
       const rounds=[...byRound.values()].sort((a,b)=>Number(b.roundNumber)-Number(a.roundNumber)).slice(0,30);
       return json({rounds,limited:!!(resultToken||betToken)});
     }
+    if(url.pathname==="/adminPlayerHistory"){
+      await requireAdmin(user);
+      const players=new Map();
+      let pageToken="",scanned=0;
+      do{
+        const qs=new URLSearchParams({pageSize:"500"});
+        if(pageToken)qs.set("pageToken",pageToken);
+        const response=await fetch(DB+"/roundBets?"+qs.toString(),{headers:{authorization:"Bearer "+access}});
+        const data=await response.json();
+        if(!response.ok)return err(data.error?.message||"Could not load player bets",502);
+        for(const doc of data.documents||[]){
+          const bet=obj(doc.fields||{}),uid=String(bet.uid||"");
+          if(!uid)continue;
+          if(!players.has(uid))players.set(uid,{uid,totalCoins:0,totalBetSlips:0,totalReward:0,wins:0,bets:[]});
+          const p=players.get(uid);p.totalBetSlips++;
+          for(const item of bet.bets||[]){
+            const houseIndex=Number(item.houseIndex),amount=Number(item.amount);
+            if(Number.isInteger(houseIndex)&&houseIndex>=0&&houseIndex<HOUSE_COUNT&&Number.isSafeInteger(amount)&&amount>0){
+              p.totalCoins+=amount;
+              p.bets.push({roundId:String(bet.roundId||""),roundNumber:Number(bet.roundNumber||0),houseIndex,amount,createdAt:bet.createdAt||null});
+            }
+          }
+        }
+        scanned+=(data.documents||[]).length;pageToken=data.nextPageToken||"";
+      }while(pageToken&&scanned<5000);
+      let claimToken="",claimScanned=0;
+      do{
+        const qs=new URLSearchParams({pageSize:"500"});
+        if(claimToken)qs.set("pageToken",claimToken);
+        const response=await fetch(DB+"/roundClaims?"+qs.toString(),{headers:{authorization:"Bearer "+access}});
+        const data=await response.json();
+        if(!response.ok)return err(data.error?.message||"Could not load player rewards",502);
+        for(const doc of data.documents||[]){
+          const claim=obj(doc.fields||{}),p=players.get(String(claim.uid||""));
+          if(p&&Number(claim.reward||0)>0){p.totalReward+=Number(claim.reward||0);p.wins++;}
+        }
+        claimScanned+=(data.documents||[]).length;claimToken=data.nextPageToken||"";
+      }while(claimToken&&claimScanned<5000);
+      const ranked=[...players.values()].sort((a,b)=>b.totalCoins-a.totalCoins).slice(0,100);
+      const profiles=await Promise.all(ranked.map(async p=>{
+        try{const snap=await getDoc(access,"users/"+p.uid);p.displayName=String(snap?.data?.displayName||"Player");}
+        catch{p.displayName="Player";}
+        p.bets.sort((a,b)=>b.roundNumber-a.roundNumber);
+        p.bets=p.bets.slice(0,30);
+        return p;
+      }));
+      return json({players:profiles,totalPlayers:players.size,limited:!!(pageToken||claimToken),historyLimited:profiles.length<players.size});
+    }
     if(url.pathname==="/adminSetWinningHouse"){
       await requireAdmin(user);const h=Number(body.houseIndex);if(!Number.isInteger(h)||h<0||h>=13)return err("Choose a valid house");
       const round=await getDoc(access,"game/current");if(!round||!["selection","admin_required"].includes(round.data.phase)||round.data.winnerIndex!==null)return err("Winner can only be selected once after betting closes",409);
