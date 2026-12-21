@@ -89,11 +89,11 @@ async function commit(access,writes) {
 }
 /** @returns {any} */
 function updateWrite(path,data,updateTime) {
-  return {update:{name:DB+"/"+path,fields:fields(data)},currentDocument:{updateTime}};
+  return {update:{name:`projects/${PROJECT}/databases/(default)/documents/${path}`,fields:fields(data)},currentDocument:{updateTime}};
 }
 /** @returns {any} */
 function createWrite(path,data) {
-  return {update:{name:DB+"/"+path,fields:fields(data)},currentDocument:{exists:false}};
+  return {update:{name:`projects/${PROJECT}/databases/(default)/documents/${path}`,fields:fields(data)},currentDocument:{exists:false}};
 }
 function mask(data) { return Object.keys(data).join("&updateMask.fieldPaths="); }
 function code(n){return "NX-"+String(n).padStart(6,"0");}
