@@ -612,6 +612,9 @@ function renderAdminPanel(){
   return;
  }
  const state=currentRound;
+ const renderSignature=[state?.roundId||"",state?.phase||"",state?.winnerIndex??"none"].join("|");
+ if(root.dataset.renderSignature===renderSignature)return;
+ root.dataset.renderSignature=renderSignature;
  let body='<div class="admin-grid"><div><small>CURRENT ROUND</small><b>'+(state?.roundId||"Loading")+'</b><span>Server controlled</span></div><div><small>ROUND PHASE</small><b>'+(state?.phase||"Loading").toUpperCase()+'</b><span>Betting 60s · Selection 60s</span></div></div>';
  if(state&&(state.phase==="selection"||state.phase==="admin_required")&&state.winnerIndex===null){
   body+='<h3>CHOOSE WINNING HOUSE</h3><p class="page-note">Betting band hai. Ek House select karke Winner confirm karo. Selection lock ho jayegi.</p><div class="grid">'+houses.map((h,i)=>'<button type="button" class="house" data-admin-house="'+i+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0]+'</strong><small>'+h[1]+'</small></button>').join("")+'</div>';
