@@ -595,7 +595,7 @@ async function refreshRoundState(){
  try{const response=await callGetRoundState();const state=response.data;
   if(currentRound&&currentRound.roundId!==state.roundId){houseBets={};selectedHouses.clear();updateHouseSelection();}
   updateRoundDisplay(state);
- }catch(error){console.error("Round state unavailable:",error);$("status").textContent="LOGIN / BACKEND CONNECTION REQUIRED";}
+ }catch(error){console.error("Round state unavailable:",error);$("status").textContent="BACKEND ERROR: "+(error?.message||"Unknown error");}
 }
 function startRoundPolling(){
  if(roundPollTimer)clearInterval(roundPollTimer);
