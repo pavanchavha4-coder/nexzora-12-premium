@@ -263,6 +263,7 @@ const callGetRoundState = ()=>apiCall("getRoundState");
 const callPlaceBets = data=>apiCall("placeBets",data);
 const callClaimRoundReward = data=>apiCall("claimRoundReward",data);
 const callAdminSetWinningHouse = data=>apiCall("adminSetWinningHouse",data);
+const callAdminRoundBets = ()=>apiCall("adminRoundBets");
 const callBootstrapAdmin = ()=>apiCall("bootstrapAdmin");
 auth.languageCode = "en";
 let currentUser = null;
@@ -619,9 +620,19 @@ function renderAdminPanel(){
  }else{
   body+='<p class="page-note">Abhi betting chal rahi hai. Betting khatam hone ke baad 13 Houses yahan dikhenge.</p>';
  }
+ body+='<h3>HOUSE-WISE COIN STAKES</h3><div id="adminHouseTotals" class="admin-action-list">Loading house totals...</div>';
  body+='<h3>COIN REQUESTS · PLAYER CHAT</h3><div id="adminCoinRequests" class="admin-action-list">Loading requests...</div><div id="adminCoinChat" class="coin-chat" hidden></div>';
  root.innerHTML=body;
+ renderAdminHouseTotals();
  renderAdminCoinRequests();
+}
+async function renderAdminHouseTotals(){
+ const root=document.getElementById("adminHouseTotals");if(!root||!currentIsAdmin)return;
+ try{
+  const result=await callAdminRoundBets();
+  const rows=result.data.totals||[];
+  root.innerHTML=rows.map(item=>'<div class="page-row"><b>'+houses[item.houseIndex][0]+'</b><strong>'+Number(item.total||0).toLocaleString("en-IN")+' Coins</strong><span>'+Number(item.players||0)+' bets</span></div>').join("")+'<p class="page-note">Round '+result.data.roundId+' · '+Number(result.data.players||0)+' player bet slips</p>';
+ }catch(error){root.textContent="House totals load nahi hue: "+(error?.message||"");}
 }
 async function renderAdminCoinRequests(){
  const root=document.getElementById("adminCoinRequests");if(!root||!currentIsAdmin)return;
