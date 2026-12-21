@@ -265,6 +265,7 @@ const callClaimRoundReward = data=>apiCall("claimRoundReward",data);
 const callAdminSetWinningHouse = data=>apiCall("adminSetWinningHouse",data);
 const callAdminRoundBets = ()=>apiCall("adminRoundBets");
 const callAdminRoundHistory = ()=>apiCall("adminRoundHistory");
+const callAdminPlayerHistory = ()=>apiCall("adminPlayerHistory");
 const callBootstrapAdmin = ()=>apiCall("bootstrapAdmin");
 auth.languageCode = "en";
 let currentUser = null;
@@ -626,10 +627,12 @@ function renderAdminPanel(){
  }
  body+='<h3>HOUSE-WISE COIN STAKES</h3><div id="adminHouseTotals" class="admin-action-list">Loading house totals...</div>';
  body+='<h3>ROUND HISTORY · LAST 30</h3><div id="adminRoundHistory" class="admin-action-list">Loading previous rounds...</div>';
+ body+='<h3>PLAYER HISTORY · ALL-TIME COINS & REWARDS</h3><div id="adminPlayerHistory" class="admin-action-list">Loading player history...</div>';
  body+='<h3>COIN REQUESTS · PLAYER CHAT</h3><div id="adminCoinRequests" class="admin-action-list">Loading requests...</div><div id="adminCoinChat" class="coin-chat" hidden></div>';
  root.innerHTML=body;
  renderAdminHouseTotals();
  renderAdminRoundHistory();
+ renderAdminPlayerHistory();
  renderAdminCoinRequests();
 }
 async function renderAdminHouseTotals(){
@@ -655,6 +658,19 @@ async function renderAdminRoundHistory(){
    return '<details class="history-card"><summary><span class="history-round-no">#'+String(item.roundNumber).padStart(3,"0")+'</span><span class="history-round-main"><b>'+item.roundId+'</b><small>'+date+'</small><small>'+players+' Players · '+totalCoins.toLocaleString("en-IN")+' Coins staked</small></span><span class="history-winner"><small>WINNER</small><b>'+winnerName+'</b></span></summary><div class="history-card-body"><div class="history-overview"><div><small>TOTAL STAKED</small><b>'+totalCoins.toLocaleString("en-IN")+'</b></div><div><small>PLAYER BET SLIPS</small><b>'+players+'</b></div><div><small>WINNING HOUSE</small><b>'+winnerName+'</b></div></div><h4>ALL 13 HOUSES · COIN DETAILS</h4><div class="history-house-list">'+rows+'</div></div></details>';
   }).join("")+(response.data.limited?'<p class="page-note">History list limited to the latest available scan.</p>':'');
  }catch(error){root.textContent="Round history load nahi hui: "+(error?.message||"");}
+}
+async function renderAdminPlayerHistory(){
+ const root=document.getElementById("adminPlayerHistory");if(!root||!currentIsAdmin)return;
+ try{
+  const response=await callAdminPlayerHistory(),players=response.data.players||[];
+  if(!players.length){root.innerHTML='<p class="page-note">Abhi tak kisi player ne Round Bet nahi lagaya.</p>';return;}
+  root.innerHTML=players.map(p=>{
+   const safeName=String(p.displayName||"Player").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+   const masked=String(p.uid||"").slice(0,8)+"…";
+   const bets=(p.bets||[]).map(b=>'<div class="page-row"><b>'+String(b.roundId||"Round")+'</b><span>'+houses[Number(b.houseIndex)]?.[0]+'</span><strong>'+Number(b.amount||0).toLocaleString("en-IN")+' Coins</strong></div>').join("");
+   return '<details class="history-card"><summary><span><b>'+safeName+'</b><small>Player ID: '+masked+' · '+Number(p.totalBetSlips||0)+' rounds</small></span><strong>'+Number(p.totalCoins||0).toLocaleString("en-IN")+' Coins Bet</strong></summary><div class="history-overview"><div><small>TOTAL BET</small><b>'+Number(p.totalCoins||0).toLocaleString("en-IN")+'</b></div><div><small>REWARD</small><b>'+Number(p.totalReward||0).toLocaleString("en-IN")+'</b></div><div><small>WINS</small><b>'+Number(p.wins||0)+'</b></div></div><p class="page-note">Recent bet details · '+Number(p.bets?.length||0)+' shown (maximum 30)</p><div class="history-house-list">'+(bets||'<p class="page-note">Bet details nahi mile.</p>')+'</div></details>';
+  }).join("")+(response.data.limited||response.data.historyLimited?'<p class="page-note">Showing up to 100 players and up to 30 recent bets per player. Older records may be outside the scan limit.</p>':'');
+ }catch(error){root.textContent="Player history load nahi hui: "+(error?.message||"");}
 }
 async function renderAdminCoinRequests(){
  const root=document.getElementById("adminCoinRequests");if(!root||!currentIsAdmin)return;
