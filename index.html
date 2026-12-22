@@ -552,7 +552,7 @@ function renderRoundClock(){
   timer.textContent="00:"+String(remaining).padStart(2,"0");
   if(bar)bar.style.width=(remaining/60*100)+"%";
  }else{
-  timer.textContent=state.phase==="admin_required"?"ADMIN":"SYNC";
+  timer.textContent=state.phase==="admin_required"?"WAIT":"SYNC";
   if(bar)bar.style.width="0%";
  }
 }
@@ -563,7 +563,7 @@ function updateRoundDisplay(state){
  let label="";
  if(state.phase==="betting")label="BETTING OPEN · PLACE YOUR BETS";
  else if(state.phase==="selection")label="BETTING CLOSED · ADMIN SELECTING WINNER";
- else if(state.phase==="admin_required")label="ADMIN ACTION REQUIRED · ROUND PAUSED";
+ else if(state.phase==="admin_required")label="WAIT FOR RESULT · ADMIN SELECTING WINNER";
  else if(state.phase==="winner")label="WINNING HOUSE CONFIRMED";
  else label="WAITING FOR ROUND";
  if(state.phase==="winner"&&Number.isInteger(state.winnerIndex)){
@@ -617,8 +617,8 @@ function renderAdminPanel(){
  const renderSignature=[state?.roundId||"",state?.phase||"",state?.winnerIndex??"none"].join("|");
  if(root.dataset.renderSignature===renderSignature)return;
  root.dataset.renderSignature=renderSignature;
- let body='<div class="admin-grid"><div><small>CURRENT ROUND</small><b>'+(state?.roundId||"Loading")+'</b><span>Server controlled</span></div><div><small>ROUND PHASE</small><b>'+(state?.phase||"Loading").toUpperCase()+'</b><span>Betting 60s · Selection 60s</span></div></div>';
- if(state&&(state.phase==="selection"||state.phase==="admin_required")&&state.winnerIndex===null){
+ let body='<div class="admin-grid"><div><small>CURRENT ROUND</small><b>'+(state?.roundId||"Loading")+'</b><span>Server controlled</span></div><div><small>ROUND PHASE</small><b>'+(state?.phase||"Loading").toUpperCase()+'</b><span>Betting 60s · Wait for admin result</span></div></div>';
+ if(state&&state.phase==="admin_required"&&state.winnerIndex===null){
   body+='<h3>CHOOSE WINNING HOUSE</h3><p class="page-note">Betting band hai. Ek House select karke Winner confirm karo. Selection lock ho jayegi.</p><div class="grid">'+houses.map((h,i)=>'<button type="button" class="house" data-admin-house="'+i+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0]+'</strong><small>'+h[1]+'</small></button>').join("")+'</div>';
  }else if(state&&state.winnerIndex!==null){
   body+='<p class="page-note">Winning House locked: <b>'+houses[state.winnerIndex][0]+'</b></p>';
