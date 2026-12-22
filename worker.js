@@ -130,9 +130,8 @@ async function route(request,env) {
         if(!snap) throw new Error("Could not initialize game/current in Firestore. Firestore write error: "+(initError||"No document created"));
       }
       let d=snap.data;
-      if(d.phase==="betting"&&now>=d.endsAt){const n={...d,phase:"selection",selectionStartsAt:now,selectionEndsAt:now+ROUND_SECONDS*1000};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
+      if(d.phase==="betting"&&now>=d.endsAt){const n={...d,phase:"admin_required",selectionStartsAt:now,selectionEndsAt:null};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
       else if((d.phase==="selection"||d.phase==="admin_required")&&d.winnerIndex!==null){const n={...d,phase:"winner",winnerAt:now,winnerUntil:now+WINNER_SECONDS*1000};await commit(access,[updateWrite(path,n,snap.updateTime),createWrite("roundResults/"+d.roundId,{roundId:d.roundId,roundNumber:d.roundNumber,winnerIndex:d.winnerIndex,winnerAt:now,winnerSelectedBy:d.winnerSelectedBy||null})]);d=n;}
-      else if(d.phase==="selection"&&now>=d.selectionEndsAt){const n={...d,phase:"admin_required"};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
       else if(d.phase==="winner"&&now>=d.winnerUntil){const nnum=Number(d.roundNumber||1)+1;const n={roundNumber:nnum,roundId:code(nnum),phase:"betting",startsAt:now,endsAt:now+ROUND_SECONDS*1000,selectionStartsAt:null,selectionEndsAt:null,winnerIndex:null,winnerSelectedAt:null,winnerAt:null,winnerUntil:null};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
       return json(d);
     }
@@ -285,7 +284,7 @@ async function route(request,env) {
     }
     if(url.pathname==="/adminSetWinningHouse"){
       await requireAdmin(user);const h=Number(body.houseIndex);if(!Number.isInteger(h)||h<0||h>=13)return err("Choose a valid house");
-      const round=await getDoc(access,"game/current");if(!round||!["selection","admin_required"].includes(round.data.phase)||round.data.winnerIndex!==null)return err("Winner can only be selected once after betting closes",409);
+      const round=await getDoc(access,"game/current");if(!round||round.data.phase!=="admin_required"||round.data.winnerIndex!==null)return err("Winner can only be selected once after betting closes",409);
       const n={...round.data,winnerIndex:h,winnerSelectedBy:user.uid,winnerSelectedAt:new Date().toISOString()};
       await commit(access,[updateWrite("game/current",n,round.updateTime)]);return json({success:true,roundId:round.data.roundId,winnerIndex:h});
     }
