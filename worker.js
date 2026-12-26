@@ -1,7 +1,7 @@
 // @ts-nocheck
 const PROJECT = "nexzora-10x";
 const ADMIN_EMAIL = "nexzoratecnology@gmail.com";
-const ROUND_SECONDS = 60, WINNER_SECONDS = 10, HOUSE_COUNT = 13;
+const ROUND_SECONDS = 50, ADMIN_SELECTION_SECONDS = 10, WINNER_SECONDS = 10, HOUSE_COUNT = 13;
 const DB = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 let tokenCache = null;
 
@@ -130,7 +130,7 @@ async function route(request,env) {
         if(!snap) throw new Error("Could not initialize game/current in Firestore. Firestore write error: "+(initError||"No document created"));
       }
       let d=snap.data;
-      if(d.phase==="betting"&&now>=d.endsAt){const n={...d,phase:"admin_required",selectionStartsAt:now,selectionEndsAt:null};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
+      if(d.phase==="betting"&&now>=d.endsAt){const n={...d,phase:"admin_required",selectionStartsAt:now,selectionEndsAt:now+ADMIN_SELECTION_SECONDS*1000};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
       else if((d.phase==="selection"||d.phase==="admin_required")&&d.winnerIndex!==null){const n={...d,phase:"winner",winnerAt:now,winnerUntil:now+WINNER_SECONDS*1000};await commit(access,[updateWrite(path,n,snap.updateTime),createWrite("roundResults/"+d.roundId,{roundId:d.roundId,roundNumber:d.roundNumber,winnerIndex:d.winnerIndex,winnerAt:now,winnerSelectedBy:d.winnerSelectedBy||null})]);d=n;}
       else if(d.phase==="winner"&&now>=d.winnerUntil){const nnum=Number(d.roundNumber||1)+1;const n={roundNumber:nnum,roundId:code(nnum),phase:"betting",startsAt:now,endsAt:now+ROUND_SECONDS*1000,selectionStartsAt:null,selectionEndsAt:null,winnerIndex:null,winnerSelectedAt:null,winnerAt:null,winnerUntil:null};await commit(access,[updateWrite(path,n,snap.updateTime)]);d=n;}
       return json(d);
