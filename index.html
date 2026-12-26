@@ -927,3 +927,33 @@ button.secondary,.detail-chip{background:#19191d!important;border-color:#3a3a40!
 
 
 
+
+<style>
+/* VRITRA ROUND INTELLIGENCE — centered full playing card + balanced spacing */
+.round:not(.show-winner){padding:23px 18px 20px!important;min-height:0!important}
+.round:not(.show-winner) .roundhead{margin:0 0 12px!important}
+.round:not(.show-winner) .roundhead h2{line-height:1.2!important}
+.round:not(.show-winner) .roundrow{grid-template-columns:minmax(0,1fr) 1.05fr minmax(0,1fr)!important;align-items:center!important;gap:8px!important;margin:8px 0 10px!important}
+.round:not(.show-winner) .crest{height:158px!important;min-width:0!important;overflow:visible!important;z-index:2!important}
+.round:not(.show-winner) .crest:before{width:140px!important;height:140px!important}
+.round:not(.show-winner) .crest #featured{width:104px!important;height:142px!important;flex:0 0 104px!important;border-radius:12px!important;overflow:hidden!important;border:2px solid #e7bd70!important;padding:3px!important;background:linear-gradient(145deg,#25151a,#09090b)!important;box-shadow:0 0 0 5px #ffffff0c,0 0 28px #ed243d77,0 8px 18px #000b!important}
+.round:not(.show-winner) .crest #featured .house-image{display:block!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;border-radius:8px!important;border:0!important;padding:0!important;background:transparent!important;filter:drop-shadow(0 0 7px #f7f7f866)!important}
+.round:not(.show-winner) .bar{margin:7px auto 0!important}
+.round:not(.show-winner) .status{margin:9px 0 0!important;line-height:1.4!important}
+.round:not(.show-winner) .disclaimer{margin-top:8px!important;line-height:1.45!important}
+@media(max-width:620px){
+ .round:not(.show-winner){padding:20px 11px 17px!important}
+ .round:not(.show-winner) .roundhead{margin-bottom:9px!important}
+ .round:not(.show-winner) .roundhead h2{font-size:clamp(16px,4.7vw,19px)!important;letter-spacing:1.6px!important}
+ .round:not(.show-winner) .roundhead small{font-size:clamp(8px,2.7vw,10px)!important;letter-spacing:1px!important}
+ .round:not(.show-winner) .roundrow{grid-template-columns:minmax(0,.9fr) minmax(0,1.05fr) minmax(0,.9fr)!important;gap:5px!important;margin:5px 0 8px!important}
+ .round:not(.show-winner) .crest{height:146px!important}
+ .round:not(.show-winner) .crest:before{width:126px!important;height:126px!important}
+ .round:not(.show-winner) .crest #featured{width:94px!important;height:130px!important;flex-basis:94px!important}
+ .round:not(.show-winner) .code,.round:not(.show-winner) .timer{padding:9px 2px!important}
+ .round:not(.show-winner) .code small,.round:not(.show-winner) .timer small{font-size:8px!important}
+ .round:not(.show-winner) .code b{font-size:clamp(13px,4vw,17px)!important}
+ .round:not(.show-winner) .timer b{font-size:clamp(19px,5.5vw,24px)!important}
+ .round:not(.show-winner) .status{font-size:10px!important}
+}
+</style>
