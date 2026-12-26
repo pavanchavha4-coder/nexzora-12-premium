@@ -402,22 +402,31 @@ function renderHouseDetail(i){
  const h=houses[i],l=houseLore[i];
  $("modalArt").innerHTML=artSVG(i);
  $("modalTitle").textContent=h[0].toUpperCase();
- $("modalText").innerHTML='<div class="house-detail-kicker">VRITRA 10X · VIRTUAL DEMO</div><p class="house-detail-desc">'+h[1]+'</p><div class="house-detail-stats"><span>'+l[2]+'</span><span>'+l[3]+'</span><span>'+l[4]+'</span></div><h3 class="house-detail-label">01 / SELECT NEX COINS</h3><div class="house-detail-options">'+[20,50,100,200,500].map(n=>'<button type="button" class="detail-chip '+(detailAmount===n?'chosen':'')+'" data-detail-amount="'+n+'">'+n+' Coins</button>').join('')+'</div><label class="house-detail-label" for="detailCustomAmount">CUSTOM AMOUNT · MINIMUM 20 COINS</label><input class="house-detail-input" id="detailCustomAmount" type="number" min="20" step="1" inputmode="numeric" placeholder="Enter 20 or more coins" value="'+(detailAmount>500||![20,50,100,200,500].includes(detailAmount)?detailAmount:'')+'"><button type="button" class="detail-confirm" id="detailConfirm">ADD TO BET SLIP</button><p class="house-detail-disclaimer">Minimum 20 NEX Coins. Bet is submitted once per round when you press DONE. Winning House pays 10X virtual Coins. No cash value or cash payout.</p>';
+ $("modalText").innerHTML='<div class="house-detail-kicker">VRITRA 10X · VIRTUAL DEMO</div><p class="house-detail-desc">'+h[1]+'</p><div class="house-detail-stats"><span>'+l[2]+'</span><span>'+l[3]+'</span><span>'+l[4]+'</span></div><h3 class="house-detail-label">01 / SELECT NEX COINS</h3><div class="house-detail-options">'+[20,50,100,200,500].map(n=>'<button type="button" class="detail-chip '+(detailAmount===n?'chosen':'')+'" data-detail-amount="'+n+'">'+n+' Coins</button>').join('')+'</div><label class="house-detail-label" for="detailCustomAmount">CUSTOM AMOUNT · MINIMUM 20 COINS</label><input class="house-detail-input" id="detailCustomAmount" type="number" min="20" step="1" inputmode="numeric" placeholder="Enter 20 or more coins" value="'+(detailAmount>500||![20,50,100,200,500].includes(detailAmount)?detailAmount:'')+'"><button type="button" class="detail-confirm" id="detailConfirm">SET BET</button><p class="house-detail-disclaimer">Minimum 20 NEX Coins. Bet is submitted once per round when you press DONE. Winning House pays 10X virtual Coins. No cash value or cash payout.</p>';
  $("modal").classList.toggle("admin-fullscreen",v==="Admin Panel");$("modal").classList.add("feature-open","open");
  const amountInput=$("detailCustomAmount");
- $("modalText").onclick=e=>{
+ $("modalText").onclick=async e=>{
   const a=e.target.closest("[data-detail-amount]");
   if(a){detailAmount=Number(a.dataset.detailAmount);renderHouseDetail(i);return;}
-  if(e.target.closest("#detailConfirm")){
-   if(!Number.isInteger(detailAmount)||detailAmount<20){toast("Enter at least 20 coins");return;}
+  const confirm=e.target.closest("#detailConfirm");
+  if(confirm){
+   if(!Number.isSafeInteger(detailAmount)||detailAmount<20){toast("Minimum 20 NEX Coins enter karo");return;}
    if(!currentUser){toast("Pehle Profile se login karo");return;}
-   if(!currentRound||currentRound.phase!=="betting"||Date.now()>=currentRound.endsAt){toast("Betting band ho chuki hai");return;}
+   if(!currentRound||currentRound.phase!=="betting"||Date.now()>=Number(currentRound.endsAt)){toast("Betting band ho chuki hai");return;}
    if(playerCoins<detailAmount){toast("Wallet mein itne Coins nahi hain");return;}
-   houseBets[i]=detailAmount;
-   selectedHouses=new Set(Object.keys(houseBets).map(Number));
-   updateHouseSelection();renderHouses();
-   toast(houses[i][0]+" House · "+detailAmount+" Coins slip mein add");
-   $("modal").classList.remove("open","feature-open");
+   confirm.disabled=true;confirm.textContent="SETTING BET...";
+   try{
+    const requestId=(crypto.randomUUID?crypto.randomUUID():("bet_"+Date.now()+"_"+Math.random().toString(36).slice(2,10)));
+    const result=await callPlaceBets({bets:[{houseIndex:i,amount:detailAmount}],requestId});
+    houseBets={};selectedHouses.clear();updateHouseSelection();renderHouses();
+    $("modal").classList.remove("open","feature-open");
+    toast(result.data.alreadyPlaced?"Is round ki Bet pehle hi submit ho chuki hai":"BET CONFIRMED · "+Number(result.data.total||detailAmount).toLocaleString("en-IN")+" NEX Coins deducted");
+    await refreshRoundState();
+   }catch(error){
+    toast(error?.message||"Bet set nahi hui. Dobara try karo.");
+   }finally{
+    confirm.disabled=false;confirm.textContent="SET BET";
+   }
   }
  };
  $("modalText").oninput=e=>{
