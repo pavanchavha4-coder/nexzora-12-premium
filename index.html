@@ -402,7 +402,7 @@ function renderHouseDetail(i){
  const h=houses[i],l=houseLore[i];
  $("modalArt").innerHTML=artSVG(i);
  $("modalTitle").textContent=h[0].toUpperCase();
- $("modalText").innerHTML='<div class="house-detail-kicker">VRITRA 10X · VIRTUAL DEMO</div><p class="house-detail-desc">'+h[1]+'</p><div class="house-detail-stats"><span>'+l[2]+'</span><span>'+l[3]+'</span><span>'+l[4]+'</span></div><h3 class="house-detail-label">01 / SELECT NEX COINS</h3><div class="house-detail-options">'+[20,50,100,200,500].map(n=>'<button type="button" class="detail-chip '+(detailAmount===n?'chosen':'')+'" data-detail-amount="'+n+'">'+n+' Coins</button>').join('')+'</div><label class="house-detail-label" for="detailCustomAmount">CUSTOM AMOUNT · MINIMUM 20 COINS</label><input class="house-detail-input" id="detailCustomAmount" type="number" min="20" step="1" inputmode="numeric" placeholder="Enter 20 or more coins" value="'+(detailAmount>500||![20,50,100,200,500].includes(detailAmount)?detailAmount:'')+'"><button type="button" class="detail-confirm" id="detailConfirm">SET BET</button><p class="house-detail-disclaimer">Minimum 20 NEX Coins. Bet is submitted once per round when you press DONE. Winning House pays 10X virtual Coins. No cash value or cash payout.</p>';
+ $("modalText").innerHTML='<div class="house-detail-kicker">VRITRA 10X · VIRTUAL DEMO</div><p class="house-detail-desc">'+h[1]+'</p><div class="house-detail-stats"><span>'+l[2]+'</span><span>'+l[3]+'</span><span>'+l[4]+'</span></div><h3 class="house-detail-label">01 / SELECT NEX COINS</h3><div class="house-detail-options">'+[20,50,100,200,500].map(n=>'<button type="button" class="detail-chip '+(detailAmount===n?'chosen':'')+'" data-detail-amount="'+n+'">'+n+' Coins</button>').join('')+'</div><label class="house-detail-label" for="detailCustomAmount">CUSTOM AMOUNT · MINIMUM 20 COINS</label><input class="house-detail-input" id="detailCustomAmount" type="number" min="20" step="1" inputmode="numeric" placeholder="Enter 20 or more coins" value="'+(detailAmount>500||![20,50,100,200,500].includes(detailAmount)?detailAmount:'')+'"><button type="button" class="detail-confirm" id="detailConfirm">SET BET</button><p class="house-detail-disclaimer">Minimum 20 NEX Coins. SET BET se is House ka amount save hoga. Har House ka amount alag ho sakta hai. Sab select karne ke baad DONE dabao. Winning House pays 10X virtual Coins. No cash value or cash payout.</p>';
  $("modal").classList.remove("admin-fullscreen");$("modal").classList.add("feature-open","open");
  const amountInput=$("detailCustomAmount");
  $("modalText").onclick=async e=>{
@@ -417,11 +417,12 @@ function renderHouseDetail(i){
    confirm.disabled=true;confirm.textContent="SETTING BET...";
    try{
     const requestId=(crypto.randomUUID?crypto.randomUUID():("bet_"+Date.now()+"_"+Math.random().toString(36).slice(2,10)));
-    const result=await callPlaceBets({bets:[{houseIndex:i,amount:detailAmount}],requestId});
-    houseBets={};selectedHouses.clear();updateHouseSelection();renderHouses();
+    houseBets[i]=detailAmount;
+    selectedHouses.add(i);
+    updateHouseSelection();renderHouses();
     $("modal").classList.remove("open","feature-open");
-    toast(result.data.alreadyPlaced?"Is round ki Bet pehle hi submit ho chuki hai":"BET CONFIRMED · "+Number(result.data.total||detailAmount).toLocaleString("en-IN")+" NEX Coins deducted");
-    await refreshRoundState();
+    toast(h[0].toUpperCase()+" · "+detailAmount.toLocaleString("en-IN")+" Coins selected. DONE dabao.");
+
    }catch(error){
     toast(error?.message||"Bet set nahi hui. Dobara try karo.");
    }finally{
@@ -440,10 +441,10 @@ function renderHouseDetail(i){
   document.querySelectorAll("[data-detail-amount]").forEach(b=>b.classList.toggle("chosen",Number(b.dataset.detailAmount)===detailAmount));
  };
 }
-function showHouse(i){detailAmount=20;renderHouseDetail(i);}
+function showHouse(i){detailAmount=Number(houseBets[i]||20);renderHouseDetail(i);}
 
 function renderHouses(){
- $("houseGrid").innerHTML=houses.map((h,i)=>{const on=selectedHouses.has(i);return '<button type="button" class="house '+(on?"selected":"")+'" data-house="'+i+'" aria-pressed="'+on+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small>'+(on?'<span class="house-selected-label">✓ SELECTED</span>':"")+'</button>';}).join("");
+ $("houseGrid").innerHTML=houses.map((h,i)=>{const on=selectedHouses.has(i);return '<button type="button" class="house '+(on?"selected":"")+'" data-house="'+i+'" aria-pressed="'+on+'"><div class="art">'+artSVG(i)+'</div><strong>'+h[0].toUpperCase()+'</strong><small>'+h[1]+'</small>'+(on?'<span class="house-selected-label">✓ '+Number(houseBets[i]||0).toLocaleString("en-IN")+' COINS</span>':"")+'</button>';}).join("");
  $("houseGrid").onclick=e=>{const card=e.target.closest("button[data-house]");if(card&&$("houseGrid").contains(card))showHouse(Number(card.dataset.house));};
 }
 function renderWinnerHistory(){$("winnerHistory").innerHTML=history.slice(0,12).map(i=>`<div class="historyitem"><b>${artSVG(i)}</b><strong>${houses[i][0].toUpperCase()}</strong><small>WINNER</small></div>`).join("")}
@@ -537,15 +538,17 @@ document.addEventListener("click",async e=>{
 });
 async function submitBetSlip(){
  if(!currentUser){toast("Pehle Profile se login karo");return;}
- if(!currentRound||currentRound.phase!=="betting"){toast("Abhi betting open nahi hai");return;}
+ if(!currentRound||currentRound.phase!=="betting"||Date.now()>=Number(currentRound.endsAt)){toast("Abhi betting open nahi hai");return;}
  const bets=Object.entries(houseBets).map(([houseIndex,amount])=>({houseIndex:Number(houseIndex),amount:Number(amount)}));
- if(!bets.length){toast("Pehle House aur Coins select karo");return;}
+ if(!bets.length){toast("Pehle House select karke SET BET karo");return;}
+ const total=bets.reduce((sum,b)=>sum+b.amount,0);
+ if(playerCoins<total){toast("Total "+total.toLocaleString("en-IN")+" Coins chahiye. Wallet balance kam hai.");return;}
  const btn=$("confirmHouse");btn.disabled=true;
  try{
   const requestId=(crypto.randomUUID?crypto.randomUUID():("bet_"+Date.now()+"_"+Math.random().toString(36).slice(2,10)));
   const result=await callPlaceBets({bets,requestId});
   houseBets={};selectedHouses.clear();updateHouseSelection();renderHouses();
-  toast(result.data.alreadyPlaced?"Is round ki Bet pehle hi submit ho chuki hai":"Bet submitted · "+result.data.total+" Coins deducted");
+  toast(result.data.alreadyPlaced?"Is round ki Bet pehle hi submit ho chuki hai":"BET CONFIRMED · "+Number(result.data.total||total).toLocaleString("en-IN")+" Coins deducted");
   await refreshRoundState();
  }catch(error){toast(error?.message||"Bet submit nahi hui");}
  finally{btn.disabled=false;}
