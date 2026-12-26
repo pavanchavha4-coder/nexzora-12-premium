@@ -966,3 +966,26 @@ button.secondary,.detail-chip{background:#19191d!important;border-color:#3a3a40!
  .round:not(.show-winner) .status{font-size:10px!important}
 }
 </style>
+
+
+<style>
+/* Mobile performance: preserve layout and colors, reduce expensive paint effects */
+@media(max-width:620px){
+ .panel,.side,.round,.result,.house,.historyitem,.wallet-card,.nex-wallet-hero,.modal,.mobile{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+ }
+ .house-image,.sigil,.art,.crest span,.winnerart,.winnerart .sigil,
+ .house strong,.house small,.timer b,.code b{
+  filter:none!important;
+  -webkit-filter:none!important;
+ }
+ .panel,.side,.round,.result,.house,.historyitem,.wallet-card,.nex-wallet-hero,
+ .mobile,.house.selected,.house:hover,.detail-chip.chosen{
+  box-shadow:0 2px 8px #0006!important;
+ }
+ .house,.nav,.button,.detail-chip{transition:none!important}
+ .crest span{animation:none!important}
+ .house:hover,.house.selected,.detail-chip.chosen{transform:none!important}
+}
+</style>
