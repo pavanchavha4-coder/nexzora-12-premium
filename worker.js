@@ -165,9 +165,13 @@ async function route(request,env) {
     }
     if(url.pathname==="/adminRoundBets"){
       await requireAdmin(user);
-      const round=await getDoc(access,"game/current");
-      if(!round)return err("Current round unavailable",409);
+      const current=await getDoc(access,"game/current");
+      if(!current)return err("Current round unavailable",409);
+      const requestedRoundId=String(body.roundId||"");
+      if(requestedRoundId&&!/^NX-[0-9]{6}$/.test(requestedRoundId))return err("Invalid round ID");
+      const targetRoundId=requestedRoundId||current.data.roundId;
       const totals=Array.from({length:HOUSE_COUNT},(_,houseIndex)=>({houseIndex,total:0,players:0}));
+      const byPlayer=new Map();
       let pageToken="",scanned=0;
       do{
         const qs=new URLSearchParams({pageSize:"500"});
@@ -177,18 +181,27 @@ async function route(request,env) {
         if(!response.ok)return err(data.error?.message||"Could not load round bets",502);
         for(const doc of data.documents||[]){
           const bet=obj(doc.fields||{});
-          if(bet.roundId!==round.data.roundId)continue;
+          if(bet.roundId!==targetRoundId)continue;
           scanned++;
+          const uid=String(bet.uid||"");
+          if(uid&&!byPlayer.has(uid))byPlayer.set(uid,{uid,total:0,bets:[],createdAt:bet.createdAt||null});
+          const player=uid?byPlayer.get(uid):null;
           for(const item of bet.bets||[]){
             const h=Number(item.houseIndex),amount=Number(item.amount);
             if(Number.isInteger(h)&&h>=0&&h<HOUSE_COUNT&&Number.isSafeInteger(amount)&&amount>0){
               totals[h].total+=amount;totals[h].players++;
+              if(player){player.total+=amount;player.bets.push({houseIndex:h,amount});}
             }
           }
         }
         pageToken=data.nextPageToken||"";
       }while(pageToken&&scanned<5000);
-      return json({roundId:round.data.roundId,phase:round.data.phase,players:scanned,totals});
+      const playerBets=await Promise.all([...byPlayer.values()].slice(0,100).map(async p=>{
+        try{const profile=await getDoc(access,"users/"+p.uid);p.displayName=String(profile?.data?.displayName||profile?.data?.name||"Player");}
+        catch{p.displayName="Player";}
+        return p;
+      }));
+      return json({roundId:targetRoundId,phase:targetRoundId===current.data.roundId?current.data.phase:"completed",playerCount:byPlayer.size,betSlips:scanned,totals,playerBets,limited:!!pageToken||byPlayer.size>100});
     }
     if(url.pathname==="/adminRoundHistory"){
       await requireAdmin(user);
