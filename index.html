@@ -403,7 +403,7 @@ function renderHouseDetail(i){
  $("modalArt").innerHTML=artSVG(i);
  $("modalTitle").textContent=h[0].toUpperCase();
  $("modalText").innerHTML='<div class="house-detail-kicker">VRITRA 10X · VIRTUAL DEMO</div><p class="house-detail-desc">'+h[1]+'</p><div class="house-detail-stats"><span>'+l[2]+'</span><span>'+l[3]+'</span><span>'+l[4]+'</span></div><h3 class="house-detail-label">01 / SELECT NEX COINS</h3><div class="house-detail-options">'+[20,50,100,200,500].map(n=>'<button type="button" class="detail-chip '+(detailAmount===n?'chosen':'')+'" data-detail-amount="'+n+'">'+n+' Coins</button>').join('')+'</div><label class="house-detail-label" for="detailCustomAmount">CUSTOM AMOUNT · MINIMUM 20 COINS</label><input class="house-detail-input" id="detailCustomAmount" type="number" min="20" step="1" inputmode="numeric" placeholder="Enter 20 or more coins" value="'+(detailAmount>500||![20,50,100,200,500].includes(detailAmount)?detailAmount:'')+'"><button type="button" class="detail-confirm" id="detailConfirm">SET BET</button><p class="house-detail-disclaimer">Minimum 20 NEX Coins. Bet is submitted once per round when you press DONE. Winning House pays 10X virtual Coins. No cash value or cash payout.</p>';
- $("modal").classList.toggle("admin-fullscreen",v==="Admin Panel");$("modal").classList.add("feature-open","open");
+ $("modal").classList.remove("admin-fullscreen");$("modal").classList.add("feature-open","open");
  const amountInput=$("detailCustomAmount");
  $("modalText").onclick=async e=>{
   const a=e.target.closest("[data-detail-amount]");
