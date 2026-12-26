@@ -263,7 +263,7 @@ const callGetRoundState = ()=>apiCall("getRoundState");
 const callPlaceBets = data=>apiCall("placeBets",data);
 const callClaimRoundReward = data=>apiCall("claimRoundReward",data);
 const callAdminSetWinningHouse = data=>apiCall("adminSetWinningHouse",data);
-const callAdminRoundBets = ()=>apiCall("adminRoundBets");
+const callAdminRoundBets = (roundId)=>apiCall("adminRoundBets",roundId?{roundId}:{});
 const callAdminRoundHistory = ()=>apiCall("adminRoundHistory");
 const callAdminPlayerHistory = ()=>apiCall("adminPlayerHistory");
 const callBootstrapAdmin = ()=>apiCall("bootstrapAdmin");
@@ -628,7 +628,7 @@ function renderAdminPanel(){
  }
  const state=currentRound;
  const renderSignature=[state?.roundId||"",state?.phase||"",state?.winnerIndex??"none"].join("|");
- if(root.dataset.renderSignature===renderSignature)return;
+ if(root.dataset.renderSignature===renderSignature){renderAdminHouseTotals();return;}
  root.dataset.renderSignature=renderSignature;
  let body='<div class="admin-grid"><div><small>CURRENT ROUND</small><b>'+(state?.roundId||"Loading")+'</b><span>Server controlled</span></div><div><small>ROUND PHASE</small><b>'+(state?.phase||"Loading").toUpperCase()+'</b><span>Betting 60s · Wait for admin result</span></div></div>';
  if(state&&state.phase==="admin_required"&&state.winnerIndex===null){
@@ -648,12 +648,21 @@ function renderAdminPanel(){
  renderAdminPlayerHistory();
  renderAdminCoinRequests();
 }
-async function renderAdminHouseTotals(){
+function adminPlayerBetDetailsHtml(data){
+ const players=data.playerBets||[];
+ if(!players.length)return '<p class="page-note">Is round mein abhi koi player bet nahi hai.</p>';
+ return players.map(p=>{
+  const name=String(p.displayName||"Player").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  const bets=(p.bets||[]).map(b=>'<div class="page-row"><span>'+houses[Number(b.houseIndex)][0]+'</span><strong>'+Number(b.amount||0).toLocaleString("en-IN")+' Coins</strong></div>').join("");
+  return '<details class="history-card"><summary><span><b>'+name+'</b><small>Player ID: '+String(p.uid||"").slice(0,8)+'…</small></span><strong>'+Number(p.total||0).toLocaleString("en-IN")+' Coins Bet</strong></summary><div class="history-card-body">'+(bets||'<p class="page-note">Bet details nahi mile.</p>')+'</div></details>';
+ }).join("")+(data.limited?'<p class="page-note">Player list pehle 100 players tak dikhayi gayi hai.</p>':'');
+}
+async function renderAdminHouseTotals(roundId){
  const root=document.getElementById("adminHouseTotals");if(!root||!currentIsAdmin)return;
+ const targetRoundId=roundId||currentRound?.roundId||"";
  try{
-  const result=await callAdminRoundBets();
-  const rows=result.data.totals||[];
-  root.innerHTML=rows.map(item=>'<div class="page-row"><b>'+houses[item.houseIndex][0]+'</b><strong>'+Number(item.total||0).toLocaleString("en-IN")+' Coins</strong><span>'+Number(item.players||0)+' bets</span></div>').join("")+'<p class="page-note">Round '+result.data.roundId+' · '+Number(result.data.players||0)+' player bet slips</p>';
+  const result=await callAdminRoundBets(targetRoundId),data=result.data,rows=data.totals||[];
+  root.innerHTML=rows.map(item=>'<div class="page-row"><b>'+houses[item.houseIndex][0]+'</b><strong>'+Number(item.total||0).toLocaleString("en-IN")+' Coins</strong><span>'+Number(item.players||0)+' bets</span></div>').join("")+'<p class="page-note">Round '+data.roundId+' · '+Number(data.betSlips||0)+' bet slips · '+Number(data.playerCount||0)+' players</p><h4>PLAYER-WISE BET DETAILS</h4>'+adminPlayerBetDetailsHtml(data);
  }catch(error){root.textContent="House totals load nahi hue: "+(error?.message||"");}
 }
 async function renderAdminRoundHistory(){
@@ -668,7 +677,7 @@ async function renderAdminRoundHistory(){
    const totals=Array.from({length:houses.length},(_,houseIndex)=>(item.totals||[]).find(x=>Number(x.houseIndex)===houseIndex)||{houseIndex,total:0,players:0});
    const totalCoins=Number(item.totalCoins||0),players=Number(item.players||0);
    const rows=totals.map(x=>'<div class="history-house-row '+(Number(x.houseIndex)===winner?'is-winner':'')+'"><span>'+(Number(x.houseIndex)===winner?'★ ':'')+houses[x.houseIndex][0]+'</span><b>'+Number(x.total||0).toLocaleString("en-IN")+' Coins</b><small>'+Number(x.players||0)+' bets</small></div>').join("");
-   return '<details class="history-card"><summary><span class="history-round-no">#'+String(item.roundNumber).padStart(3,"0")+'</span><span class="history-round-main"><b>'+item.roundId+'</b><small>'+date+'</small><small>'+players+' Players · '+totalCoins.toLocaleString("en-IN")+' Coins staked</small></span><span class="history-winner"><small>WINNER</small><b>'+winnerName+'</b></span></summary><div class="history-card-body"><div class="history-overview"><div><small>TOTAL STAKED</small><b>'+totalCoins.toLocaleString("en-IN")+'</b></div><div><small>PLAYER BET SLIPS</small><b>'+players+'</b></div><div><small>WINNING HOUSE</small><b>'+winnerName+'</b></div></div><h4>ALL 13 HOUSES · COIN DETAILS</h4><div class="history-house-list">'+rows+'</div></div></details>';
+   return '<details class="history-card"><summary><span class="history-round-no">#'+String(item.roundNumber).padStart(3,"0")+'</span><span class="history-round-main"><b>'+item.roundId+'</b><small>'+date+'</small><small>'+players+' Players · '+totalCoins.toLocaleString("en-IN")+' Coins staked</small></span><span class="history-winner"><small>WINNER</small><b>'+winnerName+'</b></span></summary><div class="history-card-body"><div class="history-overview"><div><small>TOTAL STAKED</small><b>'+totalCoins.toLocaleString("en-IN")+'</b></div><div><small>PLAYER BET SLIPS</small><b>'+players+'</b></div><div><small>WINNING HOUSE</small><b>'+winnerName+'</b></div></div><h4>ALL 13 HOUSES · COIN DETAILS</h4><div class="history-house-list">'+rows+'</div><button type="button" data-load-round-bets="'+item.roundId+'">VIEW PLAYER-WISE BETS</button><div id="roundBetDetails_'+item.roundId+'" class="admin-action-list"></div></div></details>';
   }).join("")+(response.data.limited?'<p class="page-note">History list limited to the latest available scan.</p>':'');
  }catch(error){root.textContent="Round history load nahi hui: "+(error?.message||"");}
 }
@@ -697,6 +706,14 @@ document.addEventListener("click",async e=>{
   const button=e.target.closest("#activateVritraAdmin");button.disabled=true;
   try{await callBootstrapAdmin();currentIsAdmin=currentUser.email==="nexzoratecnology@gmail.com"&&currentUser.emailVerified===true;renderAdminPanel();toast("Admin access activated");}
   catch(error){toast(error?.message||"Admin activation failed");button.disabled=false;}
+ }
+ const roundButton=e.target.closest("[data-load-round-bets]");
+ if(roundButton){
+  const roundId=roundButton.dataset.loadRoundBets,target=document.getElementById("roundBetDetails_"+roundId);
+  roundButton.disabled=true;roundButton.textContent="LOADING BET DETAILS...";
+  try{const response=await callAdminRoundBets(roundId);if(target)target.innerHTML='<h4>'+roundId+' · PLAYER-WISE BETS</h4>'+adminPlayerBetDetailsHtml(response.data);}
+  catch(error){if(target)target.textContent=error?.message||"Bet details load nahi hue";}
+  finally{roundButton.disabled=false;roundButton.textContent="VIEW PLAYER-WISE BETS";}
  }
  const house=e.target.closest("[data-admin-house]");
  if(house){
