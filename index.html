@@ -711,10 +711,10 @@ function rotateFeaturedHouse(){
  featuredHouseIndex=(featuredHouseIndex+1)%houses.length;
 }
 rotateFeaturedHouse();
-setInterval(rotateFeaturedHouse,1400);
+setInterval(rotateFeaturedHouse,3000);
 // The Firebase server is the only source of truth for round timing and results.
 startRoundPolling();
-setInterval(renderRoundClock,250);
+setInterval(renderRoundClock,1000);
 renderHouses();renderHistory();renderWinnerHistory();updateHouseSelection();$("confirmHouse").onclick=submitBetSlip;
 </script>
 /* VRITRA 10X wallet and admin dashboard refresh */
